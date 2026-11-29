@@ -1,0 +1,28 @@
+{
+  "name": "bel-mokhtasar",
+  "version": "1.0.0",
+  "private": true,
+  "description": "بالمختصر — تدريب على التواصل الواضح مع الذكاء الاصطناعي",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/make-www.mjs",
+    "test": "node --test \"tests/unit/*.test.js\"",
+    "test:ui": "npm run build && playwright test",
+    "test:all": "npm test && npm run test:ui",
+    "serve": "node scripts/serve.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.5.3",
+    "@capacitor/app": "8.1.2",
+    "@capacitor/core": "8.5.3",
+    "@capacitor/preferences": "8.0.1",
+    "@capacitor/share": "8.0.3",
+    "@capgo/capacitor-speech-recognition": "8.6.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.5.3",
+    "@fontsource/ibm-plex-sans-arabic": "5.3.0",
+    "@playwright/test": "1.65.1",
+    "esbuild": "0.28.2"
+  }
+}

@@ -1,0 +1,11 @@
+node_modules/
+www/
+android/
+ios/
+test-results/
+playwright-report/
+*.apk
+*.p12
+*.jks
+KEYSTORE_*.txt
+.DS_Store

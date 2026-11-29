@@ -1,0 +1,17 @@
+{
+  "appId": "io.github.technicalteam774.belmokhtasar",
+  "appName": "بالمختصر",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#0F4C5C"
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "css",
+      "initialViewportFitValueHint": "cover"
+    },
+    "CapacitorHttp": {
+      "enabled": false
+    }
+  }
+}
