@@ -130,10 +130,19 @@ jobs:
           ./gradlew assembleRelease --no-daemon --stacktrace
           cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/bel-mokhtasar-${{ steps.ver.outputs.v }}.apk"
 
+      # The APK must verify and carry our key, or the phone would refuse to update over it.
       - name: Check the APK signature
         run: |
+          APK="bel-mokhtasar-${{ steps.ver.outputs.v }}.apk"
           APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
-          "$APKSIGNER" verify --print-certs "bel-mokhtasar-${{ steps.ver.outputs.v }}.apk" | grep -E "Signer #1 certificate (DN|SHA-256)"
+          OUT=$("$APKSIGNER" verify --verbose --print-certs "$APK" 2>&1) || { echo "$OUT"; echo "::error title=APK does not verify::apksigner rejected $APK"; exit 1; }
+          echo "$OUT" | grep -iE "verifies|scheme|certificate (dn|sha-256)" || true
+          WANT=$(keytool -list -v -storetype PKCS12 -keystore "$BM_KEYSTORE" -storepass "$BM_STORE_PASSWORD" -alias belmokhtasar | grep -m1 'SHA256:' | awk '{print $2}' | tr -d ':' | tr 'A-F' 'a-f')
+          if [ -z "$WANT" ] || ! printf '%s' "$OUT" | tr -d ':' | tr 'A-F' 'a-f' | grep -q "$WANT"; then
+            echo "::error title=Wrong signing key::The APK is not signed with the belmokhtasar key."
+            exit 1
+          fi
+          echo "Signed with the belmokhtasar key ($WANT)"
 
       - name: Keep the APK as a build artifact
         uses: actions/upload-artifact@v6
