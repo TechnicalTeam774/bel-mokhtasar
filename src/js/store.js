@@ -1,137 +1,143 @@
-// App state kept on the device: settings and progress in one JSON document,
-// the Claude API key on its own key so it never ends up in an export.
-// The storage adapter is injected (Capacitor Preferences on the phone,
-// localStorage on the web, memory in tests), so this module has no platform code.
+// Everything the app keeps on the device: settings, the prompt library, saved
+// ideas and memories, in one JSON document; the Claude API key on its own key so
+// it never ends up in an export. The storage adapter is injected (Capacitor
+// Preferences on the phone, localStorage on the web, memory in tests).
 
-import { SKILLS_BY_TYPE } from './scoring.js';
+import { TYPES } from './engine/types.js';
 
 export const DATA_KEY = 'bm.data';
 export const API_KEY = 'bm.apiKey';
-export const SCHEMA = 1;
-export const HISTORY_LIMIT = 60;
-export const XP_PER_LEVEL = 100;
-export const SKILLS = ['clarity', 'structure', 'precision', 'brevity', 'speaking'];
+export const SCHEMA = 2;
+export const MODELS = ['claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5'];
+export const ENGINES = ['offline', ...MODELS];
+export const OUT_LANGS = ['auto', 'ar', 'en'];
+export const MODES = ['prompt', 'template'];
+export const THEMES = ['dark', 'light', 'system'];
+export const LIMITS = { prompts: 150, versions: 15, ideas: 30, memories: 40, memoryChars: 400, lazyChars: 6000, textChars: 20000 };
+export const VERSION_KINDS = ['initial', 'answers', 'refine', 'type', 'lang', 'mode', 'edit', 'regen', 'followup'];
 
-export const MODELS = ['claude-haiku-5-5', 'claude-sonnet-5-5'];
+export function newId() {
+  return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+}
 
 export function defaults() {
   return {
     v: SCHEMA,
-    settings: { lang: 'ar', speechLang: 'ar-EG', theme: 'system', dailyGoal: 3, model: MODELS[0], onboarded: false },
-    progress: {
-      xp: 0,
-      streak: 0,
-      lastDay: null,
-      days: {},
-      skills: Object.fromEntries(SKILLS.map((s) => [s, { avg: 0, n: 0 }])),
-      byType: {},
-      history: [],
-    },
+    settings: { lang: 'ar', speechLang: 'ar-EG', theme: 'dark', model: MODELS[0], outLang: 'auto', useMemory: true, onboarded: false },
+    prompts: [],
+    ideas: [],
+    memories: [],
   };
 }
 
-// Keeps whatever is valid in stored data and fills the rest from defaults,
-// so an older or damaged document never breaks the app.
-export function migrate(input) {
+const str = (v, max = 400) => (typeof v === 'string' ? v.slice(0, max) : '');
+const isoOr = (v, fallback) => (typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? v : fallback);
+
+function cleanQuestion(x) {
+  if (!x || typeof x !== 'object' || !str(x.q).trim()) return null;
+  const out = { q: str(x.q, 300), options: Array.isArray(x.options) ? x.options.filter((o) => typeof o === 'string' && o.trim()).map((o) => o.slice(0, 120)).slice(0, 4) : [] };
+  if (str(x.id)) out.id = str(x.id, 40);
+  if (str(x.label)) out.label = str(x.label, 80);
+  return out;
+}
+
+function cleanAnswer(x) {
+  if (!x || typeof x !== 'object' || !str(x.q).trim() || !str(x.a).trim()) return null;
+  const out = { q: str(x.q, 300), a: str(x.a, 600) };
+  if (str(x.id)) out.id = str(x.id, 40);
+  return out;
+}
+
+function cleanIdea(x) {
+  if (!x || typeof x !== 'object' || !str(x.title).trim() || !str(x.request).trim()) return null;
+  return { kind: x.kind === 'wild' ? 'wild' : 'next', title: str(x.title, 120), desc: str(x.desc, 300), request: str(x.request, 1000) };
+}
+
+// Keeps whatever is valid in a stored or imported prompt and drops the rest.
+export function sanitizePrompt(p, now = new Date().toISOString()) {
+  if (!p || typeof p !== 'object' || !str(p.lazy, LIMITS.lazyChars).trim()) return null;
+  const versions = (Array.isArray(p.versions) ? p.versions : [])
+    .filter((v) => v && typeof v.text === 'string' && v.text.trim())
+    .slice(-LIMITS.versions)
+    .map((v) => ({
+      id: str(v.id, 40) || newId(),
+      t: isoOr(v.t, now),
+      kind: VERSION_KINDS.includes(v.kind) ? v.kind : 'initial',
+      text: v.text.slice(0, LIMITS.textChars),
+      engine: str(v.engine, 40) || 'offline',
+    }));
+  const current = Number.isInteger(p.current) && p.current >= 0 && p.current < versions.length ? p.current : versions.length - 1;
+  const fill = {};
+  if (p.fill && typeof p.fill === 'object') for (const [k, v] of Object.entries(p.fill)) if (typeof v === 'string') fill[k.slice(0, 40)] = v.slice(0, 600);
+  return {
+    id: str(p.id, 40) || newId(),
+    created: isoOr(p.created, now),
+    updated: isoOr(p.updated, isoOr(p.created, now)),
+    title: str(p.title, 120),
+    type: TYPES.includes(p.type) ? p.type : 'standard',
+    autoType: p.autoType === true,
+    mode: MODES.includes(p.mode) ? p.mode : 'prompt',
+    outLang: OUT_LANGS.includes(p.outLang) ? p.outLang : 'auto',
+    lazy: str(p.lazy, LIMITS.lazyChars),
+    versions,
+    current,
+    questions: (Array.isArray(p.questions) ? p.questions : []).map(cleanQuestion).filter(Boolean).slice(0, 5),
+    answers: (Array.isArray(p.answers) ? p.answers : []).map(cleanAnswer).filter(Boolean).slice(0, 20),
+    next: (Array.isArray(p.next) ? p.next : []).map(cleanIdea).filter(Boolean).slice(0, 2),
+    memories: (Array.isArray(p.memories) ? p.memories : []).filter((m) => typeof m === 'string').map((m) => m.slice(0, LIMITS.memoryChars)).slice(0, LIMITS.memories),
+    copies: Number.isInteger(p.copies) && p.copies > 0 ? p.copies : 0,
+    fill,
+  };
+}
+
+function sanitizeMemory(m) {
+  if (!m || typeof m !== 'object' || !str(m.text, LIMITS.memoryChars).trim()) return null;
+  return { id: str(m.id, 40) || newId(), text: str(m.text, LIMITS.memoryChars).trim(), on: m.on !== false };
+}
+
+function sanitizeSavedIdea(x, now) {
+  const idea = cleanIdea(x);
+  if (!idea) return null;
+  return { ...idea, id: str(x.id, 40) || newId(), t: isoOr(x.t, now), type: TYPES.includes(x.type) ? x.type : 'standard' };
+}
+
+// Keeps whatever is valid in stored data and fills the rest from defaults, so an
+// older or damaged document never breaks the app. Version 1 was the practice app:
+// its settings carry over, its practice history does not, and the new intro shows once.
+export function migrate(input, now = new Date().toISOString()) {
   const base = defaults();
   if (!input || typeof input !== 'object') return base;
   const s = { ...base.settings, ...(input.settings || {}) };
   if (!['ar', 'en'].includes(s.lang)) s.lang = 'ar';
-  if (!['system', 'light', 'dark'].includes(s.theme)) s.theme = 'system';
-  if (!MODELS.includes(s.model)) s.model = MODELS[0];
-  s.dailyGoal = [1, 3, 5, 10].includes(Number(s.dailyGoal)) ? Number(s.dailyGoal) : 3;
-  const p = input.progress || {};
-  const skills = { ...base.progress.skills };
-  for (const k of SKILLS) {
-    const v = p.skills && p.skills[k];
-    if (v && Number.isFinite(v.avg) && Number.isFinite(v.n)) skills[k] = { avg: v.avg, n: v.n };
+  if (!['ar-EG', 'en-US'].includes(s.speechLang)) s.speechLang = 'ar-EG';
+  if (!THEMES.includes(s.theme)) s.theme = 'dark';
+  if (!ENGINES.includes(s.model)) s.model = MODELS[0];
+  if (!OUT_LANGS.includes(s.outLang)) s.outLang = 'auto';
+  s.useMemory = s.useMemory !== false;
+  s.onboarded = s.onboarded === true;
+  if (!Number.isInteger(input.v) || input.v < 2) {
+    if (input.settings && input.settings.theme === 'system') s.theme = 'dark';
+    s.onboarded = false;
+    s.useMemory = true;
+    s.outLang = 'auto';
+    delete s.dailyGoal;
   }
+  for (const k of Object.keys(s)) if (!(k in base.settings)) delete s[k];
   return {
     v: SCHEMA,
     settings: s,
-    progress: {
-      xp: Number.isFinite(p.xp) ? Math.max(0, p.xp) : 0,
-      streak: Number.isFinite(p.streak) ? Math.max(0, p.streak) : 0,
-      lastDay: typeof p.lastDay === 'string' ? p.lastDay : null,
-      days: p.days && typeof p.days === 'object' ? p.days : {},
-      skills,
-      byType: p.byType && typeof p.byType === 'object' ? p.byType : {},
-      history: Array.isArray(p.history) ? p.history.slice(0, HISTORY_LIMIT) : [],
-    },
+    prompts: (Array.isArray(input.prompts) ? input.prompts : []).map((p) => sanitizePrompt(p, now)).filter(Boolean).slice(0, LIMITS.prompts),
+    ideas: (Array.isArray(input.ideas) ? input.ideas : []).map((x) => sanitizeSavedIdea(x, now)).filter(Boolean).slice(0, LIMITS.ideas),
+    memories: (Array.isArray(input.memories) ? input.memories : []).map(sanitizeMemory).filter(Boolean).slice(0, LIMITS.memories),
   };
 }
 
-export function dayKey(date = new Date()) {
-  const d = new Date(date);
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${d.getFullYear()}-${m}-${day}`;
-}
+export const currentText = (p) => (p && p.versions.length ? p.versions[Math.min(p.current, p.versions.length - 1)].text : '');
 
-function daysBetween(a, b) {
-  const [ya, ma, da] = a.split('-').map(Number);
-  const [yb, mb, db] = b.split('-').map(Number);
-  return Math.round((Date.UTC(yb, mb - 1, db) - Date.UTC(ya, ma - 1, da)) / 86400000);
-}
-
-export function xpFor(score) {
-  return 2 + Math.round(Math.max(0, Math.min(100, score)) / 10);
-}
-
-export function levelOf(xp) {
-  return { level: Math.floor(xp / XP_PER_LEVEL) + 1, into: xp % XP_PER_LEVEL, need: XP_PER_LEVEL };
-}
-
-// Pure update: returns the new progress and the XP the attempt earned.
-export function applyAttempt(progress, { type, itemId = null, score, title = '' }, now = new Date()) {
-  const p = JSON.parse(JSON.stringify(progress));
-  const today = dayKey(now);
-  const gained = xpFor(score);
-  p.xp += gained;
-  if (p.lastDay !== today) {
-    const gap = p.lastDay ? daysBetween(p.lastDay, today) : null;
-    p.streak = gap === 1 ? p.streak + 1 : 1;
-    p.lastDay = today;
-  } else if (p.streak === 0) {
-    p.streak = 1;
-  }
-  p.days[today] = (p.days[today] || 0) + 1;
-  const keep = Object.keys(p.days).sort().slice(-60);
-  p.days = Object.fromEntries(keep.map((k) => [k, p.days[k]]));
-  for (const skill of SKILLS_BY_TYPE[type] || []) {
-    const cur = p.skills[skill] || { avg: 0, n: 0 };
-    const n = cur.n + 1;
-    // Running mean for the first 10 attempts, then a moving average that favours recent work.
-    const w = n <= 10 ? 1 / n : 0.1;
-    p.skills[skill] = { avg: Math.round((cur.avg + (score - cur.avg) * w) * 10) / 10, n };
-  }
-  const t = p.byType[type] || { done: 0, best: 0, total: 0 };
-  p.byType[type] = { done: t.done + 1, best: Math.max(t.best, score), total: (t.total || 0) + score };
-  p.history.unshift({ t: now.toISOString(), type, itemId, score: Math.round(score), xp: gained, title: String(title).slice(0, 80) });
-  p.history = p.history.slice(0, HISTORY_LIMIT);
-  return { progress: p, gained };
-}
-
-// A streak counts only while the last active day is today or yesterday.
-export function liveStreak(progress, now = new Date()) {
-  if (!progress.lastDay) return 0;
-  const gap = daysBetween(progress.lastDay, dayKey(now));
-  return gap <= 1 ? progress.streak : 0;
-}
-
-export function lastDays(progress, count = 7, now = new Date()) {
-  const out = [];
-  for (let i = count - 1; i >= 0; i -= 1) {
-    const d = new Date(now);
-    d.setDate(d.getDate() - i);
-    const k = dayKey(d);
-    out.push({ key: k, count: progress.days[k] || 0, weekday: d.getDay() });
-  }
-  return out;
-}
-
-export function recentIds(progress, type, count = 6) {
-  return progress.history.filter((h) => h.type === type && h.itemId).slice(0, count).map((h) => h.itemId);
+// Pure: the prompt with one more version, which becomes the current one.
+export function withVersion(p, { kind = 'initial', text, engine = 'offline' }, now = new Date().toISOString()) {
+  const versions = [...p.versions, { id: newId(), t: now, kind: VERSION_KINDS.includes(kind) ? kind : 'edit', text: String(text).slice(0, LIMITS.textChars), engine }].slice(-LIMITS.versions);
+  return { ...p, versions, current: versions.length - 1, updated: now };
 }
 
 export function createStore(adapter) {
@@ -140,8 +146,20 @@ export function createStore(adapter) {
   const listeners = new Set();
   const emit = () => listeners.forEach((fn) => fn(data));
 
-  async function persist() {
+  async function commit(next) {
+    data = next;
     await adapter.set(DATA_KEY, JSON.stringify(data));
+    emit();
+  }
+
+  const find = (id) => data.prompts.find((p) => p.id === id) || null;
+
+  async function patchPrompt(id, fn) {
+    const p = find(id);
+    if (!p) return null;
+    const updated = fn(p);
+    await commit({ ...data, prompts: data.prompts.map((x) => (x.id === id ? updated : x)) });
+    return updated;
   }
 
   return {
@@ -165,27 +183,70 @@ export function createStore(adapter) {
     get settings() {
       return data.settings;
     },
-    get progress() {
-      return data.progress;
+    get prompts() {
+      return data.prompts;
+    },
+    get ideas() {
+      return data.ideas;
+    },
+    get memories() {
+      return data.memories;
     },
     async setSettings(patch) {
-      data = migrate({ ...data, settings: { ...data.settings, ...patch } });
-      await persist();
-      emit();
+      await commit(migrate({ ...data, settings: { ...data.settings, ...patch } }));
       return data.settings;
     },
-    async recordAttempt(attempt, now = new Date()) {
-      const { progress, gained } = applyAttempt(data.progress, attempt, now);
-      data = { ...data, progress };
-      await persist();
-      emit();
-      return gained;
+
+    getPrompt: find,
+    async createPrompt({ lazy, type = 'auto', mode = 'prompt', outLang = 'auto', memories = [] }, now = new Date().toISOString()) {
+      const p = sanitizePrompt({ id: newId(), created: now, updated: now, lazy, type: TYPES.includes(type) ? type : 'standard', autoType: !TYPES.includes(type), mode, outLang, memories }, now);
+      await commit({ ...data, prompts: [p, ...data.prompts].slice(0, LIMITS.prompts) });
+      return p;
     },
-    async resetProgress() {
-      data = { ...data, progress: defaults().progress };
-      await persist();
-      emit();
+    async updatePrompt(id, patch, now = new Date().toISOString()) {
+      return patchPrompt(id, (p) => sanitizePrompt({ ...p, ...patch, updated: now }, now));
     },
+    async addVersion(id, version, patch = {}, now = new Date().toISOString()) {
+      return patchPrompt(id, (p) => sanitizePrompt(withVersion({ ...p, ...patch }, version, now), now));
+    },
+    async setCurrent(id, index) {
+      return patchPrompt(id, (p) => (index >= 0 && index < p.versions.length ? { ...p, current: index, updated: new Date().toISOString() } : p));
+    },
+    async countCopy(id) {
+      return patchPrompt(id, (p) => ({ ...p, copies: p.copies + 1 }));
+    },
+    async deletePrompt(id) {
+      await commit({ ...data, prompts: data.prompts.filter((p) => p.id !== id) });
+    },
+
+    async saveIdea(idea, type = 'standard', now = new Date().toISOString()) {
+      const clean = sanitizeSavedIdea({ ...idea, id: newId(), t: now, type }, now);
+      if (!clean) return null;
+      if (data.ideas.some((x) => x.request === clean.request)) return data.ideas.find((x) => x.request === clean.request);
+      await commit({ ...data, ideas: [clean, ...data.ideas].slice(0, LIMITS.ideas) });
+      return clean;
+    },
+    async removeIdea(id) {
+      await commit({ ...data, ideas: data.ideas.filter((x) => x.id !== id) });
+    },
+
+    activeMemories() {
+      return data.memories.filter((m) => m.on).map((m) => m.text);
+    },
+    async addMemory(text) {
+      const m = sanitizeMemory({ text, on: true });
+      if (!m) return null;
+      if (data.memories.some((x) => x.text === m.text)) return null;
+      await commit({ ...data, memories: [...data.memories, m].slice(0, LIMITS.memories) });
+      return m;
+    },
+    async updateMemory(id, patch) {
+      await commit({ ...data, memories: data.memories.map((m) => (m.id === id ? sanitizeMemory({ ...m, ...patch }) || m : m)) });
+    },
+    async removeMemory(id) {
+      await commit({ ...data, memories: data.memories.filter((m) => m.id !== id) });
+    },
+
     getApiKey() {
       return apiKey;
     },
@@ -195,9 +256,40 @@ export function createStore(adapter) {
       else await adapter.remove(API_KEY);
       emit();
     },
+
     exportJson() {
-      return JSON.stringify({ app: 'bel-mokhtasar', exported: new Date().toISOString(), ...data }, null, 2);
+      const { prompts, ideas, memories } = data;
+      return JSON.stringify({ app: 'bel-mokhtasar', v: SCHEMA, exported: new Date().toISOString(), prompts, ideas, memories }, null, 2);
     },
+    // Adds what is not already here; never overwrites or deletes.
+    async importJson(text) {
+      let input;
+      try {
+        input = JSON.parse(text);
+      } catch {
+        throw new Error('bad_file');
+      }
+      if (!input || typeof input !== 'object' || input.app !== 'bel-mokhtasar') throw new Error('bad_file');
+      const incoming = migrate({ v: SCHEMA, settings: data.settings, prompts: input.prompts, ideas: input.ideas, memories: input.memories });
+      const ids = new Set(data.prompts.map((p) => p.id));
+      const newPrompts = incoming.prompts.filter((p) => !ids.has(p.id));
+      const texts = new Set(data.memories.map((m) => m.text));
+      const newMemories = incoming.memories.filter((m) => !texts.has(m.text)).map((m) => ({ ...m, id: newId() }));
+      const reqs = new Set(data.ideas.map((x) => x.request));
+      const newIdeas = incoming.ideas.filter((x) => !reqs.has(x.request));
+      const prompts = [...data.prompts, ...newPrompts].sort((a, b) => b.updated.localeCompare(a.updated)).slice(0, LIMITS.prompts);
+      await commit({
+        ...data,
+        prompts,
+        memories: [...data.memories, ...newMemories].slice(0, LIMITS.memories),
+        ideas: [...data.ideas, ...newIdeas].slice(0, LIMITS.ideas),
+      });
+      return { prompts: newPrompts.length, memories: newMemories.length, ideas: newIdeas.length };
+    },
+    async clearAll() {
+      await commit({ ...data, prompts: [], ideas: [], memories: [] });
+    },
+
     subscribe(fn) {
       listeners.add(fn);
       return () => listeners.delete(fn);

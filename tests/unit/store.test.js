@@ -1,125 +1,188 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  defaults, migrate, applyAttempt, liveStreak, lastDays, levelOf, xpFor, dayKey, recentIds,
-  createStore, memoryAdapter, DATA_KEY, API_KEY, HISTORY_LIMIT,
-} from '../../src/js/store.js';
+import { createStore, memoryAdapter, migrate, defaults, sanitizePrompt, withVersion, currentText, DATA_KEY, API_KEY, LIMITS, MODELS } from '../../src/js/store.js';
 
-const at = (s) => new Date(`${s}T10:00:00`);
+const T0 = '2026-11-29T10:00:00.000Z';
 
-test('migrate repairs bad or missing data', () => {
+test('defaults start dark, Arabic, with Haiku and memory on', () => {
+  const d = defaults();
+  assert.equal(d.v, 2);
+  assert.deepEqual(d.settings, { lang: 'ar', speechLang: 'ar-EG', theme: 'dark', model: MODELS[0], outLang: 'auto', useMemory: true, onboarded: false });
+  assert.deepEqual([d.prompts, d.ideas, d.memories], [[], [], []]);
+});
+
+test('data from the practice app (v1) keeps its settings and shows the new intro once', () => {
+  const v1 = { v: 1, settings: { lang: 'en', speechLang: 'en-US', theme: 'system', dailyGoal: 3, model: 'claude-sonnet-5-5', onboarded: true }, attempts: [{ id: 'g1', score: 80 }], skills: { goal: 70 } };
+  const m = migrate(v1, T0);
+  assert.deepEqual(m.settings, { lang: 'en', speechLang: 'en-US', theme: 'dark', model: 'claude-sonnet-5-5', outLang: 'auto', useMemory: true, onboarded: false });
+  assert.equal('attempts' in m, false);
+  assert.equal('skills' in m, false);
+  const again = migrate(m, T0);
+  assert.equal(again.settings.theme, 'dark');
+  assert.equal(migrate({ ...m, settings: { ...m.settings, theme: 'system', onboarded: true } }, T0).settings.theme, 'system');
+});
+
+test('broken data falls back to safe values', () => {
   assert.deepEqual(migrate(null), defaults());
-  assert.deepEqual(migrate('junk'), defaults());
-  const m = migrate({ settings: { lang: 'fr', theme: 'pink', model: 'gpt', dailyGoal: 7 }, progress: { xp: -5, history: 'x' } });
+  const m = migrate({ v: 2, settings: { lang: 'fr', theme: 'pink', model: 'gpt', outLang: 'de', useMemory: 'yes' }, prompts: [null, { lazy: '' }, { lazy: 'ok', type: 'weird', versions: [{ text: '' }, { text: 'v1', kind: 'nope' }] }], memories: [{ text: '' }, { text: 'm1' }], ideas: [{ title: 'x' }] }, T0);
   assert.equal(m.settings.lang, 'ar');
-  assert.equal(m.settings.theme, 'system');
-  assert.equal(m.settings.model, 'claude-haiku-5-5');
-  assert.equal(m.settings.dailyGoal, 3);
-  assert.equal(m.progress.xp, 0);
-  assert.deepEqual(m.progress.history, []);
-  const kept = migrate({ settings: { lang: 'en', theme: 'dark', dailyGoal: 5 }, progress: { xp: 40, streak: 2, lastDay: '2026-11-28' } });
-  assert.equal(kept.settings.lang, 'en');
-  assert.equal(kept.settings.dailyGoal, 5);
-  assert.equal(kept.progress.xp, 40);
+  assert.equal(m.settings.theme, 'dark');
+  assert.equal(m.settings.model, MODELS[0]);
+  assert.equal(m.settings.outLang, 'auto');
+  assert.equal(m.settings.useMemory, true);
+  assert.equal(m.prompts.length, 1);
+  assert.equal(m.prompts[0].type, 'standard');
+  assert.deepEqual(m.prompts[0].versions.map((v) => [v.text, v.kind]), [['v1', 'initial']]);
+  assert.equal(m.prompts[0].current, 0);
+  assert.equal(m.memories.length, 1);
+  assert.equal(m.memories[0].on, true);
+  assert.deepEqual(m.ideas, []);
 });
 
-test('xp and levels', () => {
-  assert.equal(xpFor(0), 2);
-  assert.equal(xpFor(100), 12);
-  assert.equal(xpFor(250), 12);
-  assert.deepEqual(levelOf(0), { level: 1, into: 0, need: 100 });
-  assert.deepEqual(levelOf(230), { level: 3, into: 30, need: 100 });
+test('sanitizePrompt keeps valid parts and limits sizes', () => {
+  const p = sanitizePrompt({
+    lazy: 'x'.repeat(LIMITS.lazyChars + 50),
+    versions: Array.from({ length: 20 }, (_, i) => ({ text: `v${i}`, kind: 'refine', engine: 'offline' })),
+    current: 99,
+    questions: [{ q: 'q?', options: ['a', '', 'b', 'c', 'd', 'e'], id: 'k' }, { q: '' }],
+    answers: [{ q: 'q', a: 'a' }, { q: 'q', a: '' }],
+    next: [{ kind: 'wild', title: 't', request: 'r' }, { title: 'no request' }],
+    fill: { name: 'v', bad: 3 },
+    copies: -2,
+  }, T0);
+  assert.equal(p.lazy.length, LIMITS.lazyChars);
+  assert.equal(p.versions.length, LIMITS.versions);
+  assert.equal(p.versions.at(-1).text, 'v19');
+  assert.equal(p.current, LIMITS.versions - 1);
+  assert.deepEqual(p.questions, [{ q: 'q?', options: ['a', 'b', 'c', 'd'], id: 'k' }]);
+  assert.deepEqual(p.answers, [{ q: 'q', a: 'a' }]);
+  assert.deepEqual(p.next, [{ kind: 'wild', title: 't', desc: '', request: 'r' }]);
+  assert.deepEqual(p.fill, { name: 'v' });
+  assert.equal(p.copies, 0);
+  assert.equal(sanitizePrompt({ lazy: '  ' }), null);
 });
 
-test('streak grows on consecutive days, holds within a day, resets after a gap', () => {
-  let p = defaults().progress;
-  p = applyAttempt(p, { type: 'gap', itemId: 'g1', score: 100 }, at('2026-11-27')).progress;
-  assert.equal(p.streak, 1);
-  p = applyAttempt(p, { type: 'gap', itemId: 'g2', score: 0 }, at('2026-11-27')).progress;
-  assert.equal(p.streak, 1);
-  assert.equal(p.days['2026-11-27'], 2);
-  p = applyAttempt(p, { type: 'gap', score: 50 }, at('2026-11-28')).progress;
-  assert.equal(p.streak, 2);
-  assert.equal(liveStreak(p, at('2026-11-29')), 2);
-  assert.equal(liveStreak(p, at('2026-11-30')), 0);
-  p = applyAttempt(p, { type: 'gap', score: 50 }, at('2026-12-02')).progress;
-  assert.equal(p.streak, 1);
+test('withVersion appends and makes it current', () => {
+  const p = sanitizePrompt({ lazy: 'x' }, T0);
+  const a = withVersion(p, { kind: 'initial', text: 'one', engine: 'offline' }, T0);
+  const b = withVersion(a, { kind: 'refine', text: 'two', engine: 'claude-haiku-5-5' }, T0);
+  assert.equal(currentText(b), 'two');
+  assert.equal(b.current, 1);
+  assert.equal(currentText({ ...b, current: 0 }), 'one');
+  assert.equal(currentText(p), '');
 });
 
-test('skills, per-type stats and history are updated', () => {
-  let p = defaults().progress;
-  const r1 = applyAttempt(p, { type: 'structure', itemId: 's1', score: 80, title: 'x' }, at('2026-11-29'));
-  assert.equal(r1.gained, 10);
-  p = r1.progress;
-  assert.equal(p.skills.structure.avg, 80);
-  assert.equal(p.skills.precision.avg, 80);
-  assert.equal(p.skills.speaking.n, 0);
-  p = applyAttempt(p, { type: 'structure', itemId: 's2', score: 40 }, at('2026-11-29')).progress;
-  assert.equal(p.skills.structure.avg, 60);
-  assert.deepEqual(p.byType.structure, { done: 2, best: 80, total: 120 });
-  assert.equal(p.history[0].itemId, 's2');
-  assert.deepEqual(recentIds(p, 'structure'), ['s2', 's1']);
-  for (let i = 0; i < HISTORY_LIMIT + 5; i += 1) p = applyAttempt(p, { type: 'gap', score: 50 }, at('2026-11-29')).progress;
-  assert.equal(p.history.length, HISTORY_LIMIT);
-});
-
-test('applyAttempt does not mutate its input', () => {
-  const p = defaults().progress;
-  applyAttempt(p, { type: 'gap', score: 100 }, at('2026-11-29'));
-  assert.equal(p.xp, 0);
-  assert.deepEqual(p.history, []);
-});
-
-test('lastDays lists a week ending today', () => {
-  const p = { ...defaults().progress, days: { '2026-11-29': 3, '2026-11-23': 1 } };
-  const w = lastDays(p, 7, at('2026-11-29'));
-  assert.equal(w.length, 7);
-  assert.equal(w[6].key, '2026-11-29');
-  assert.equal(w[6].count, 3);
-  assert.equal(w[0].key, '2026-11-23');
-  assert.equal(w[0].count, 1);
-  assert.equal(dayKey(at('2026-01-05')), '2026-01-05');
-});
-
-test('the store saves, reloads, keeps the key separate and exports without it', async () => {
+test('prompts are created, versioned, copied, restored and deleted, and survive a reload', async () => {
   const adapter = memoryAdapter();
-  const store = createStore(adapter);
-  await store.load();
-  await store.setSettings({ lang: 'en', dailyGoal: 5 });
-  await store.recordAttempt({ type: 'gap', itemId: 'g1', score: 100 });
-  await store.setApiKey('sk-ant-test-123');
-  const dump = adapter.dump();
-  assert.ok(dump[DATA_KEY].includes('"lang":"en"'));
-  assert.equal(dump[API_KEY], 'sk-ant-test-123');
-  assert.ok(!dump[DATA_KEY].includes('sk-ant'));
-  assert.ok(!store.exportJson().includes('sk-ant'));
-
-  const again = createStore(adapter);
-  await again.load();
-  assert.equal(again.settings.lang, 'en');
-  assert.equal(again.progress.history.length, 1);
-  assert.equal(again.getApiKey(), 'sk-ant-test-123');
-
-  await again.resetProgress();
-  assert.equal(again.progress.xp, 0);
-  assert.equal(again.settings.dailyGoal, 5);
-  await again.setApiKey('');
-  assert.equal(adapter.dump()[API_KEY], undefined);
+  const s = createStore(adapter);
+  await s.load();
+  const p = await s.createPrompt({ lazy: 'اكتب ايميل', type: 'auto', memories: ['m'] }, T0);
+  assert.equal(p.autoType, true);
+  assert.equal(p.type, 'standard');
+  await s.addVersion(p.id, { kind: 'initial', text: 'v1', engine: 'offline' }, { title: 'عنوان', type: 'writing', autoType: false, questions: [{ q: 'q', options: ['a'] }] }, T0);
+  await s.addVersion(p.id, { kind: 'refine', text: 'v2', engine: 'offline' });
+  await s.countCopy(p.id);
+  await s.setCurrent(p.id, 0);
+  await s.setCurrent(p.id, 9);
+  const s2 = createStore(adapter);
+  await s2.load();
+  const got = s2.getPrompt(p.id);
+  assert.equal(got.title, 'عنوان');
+  assert.equal(got.type, 'writing');
+  assert.equal(got.autoType, false);
+  assert.equal(got.versions.length, 2);
+  assert.equal(got.current, 0);
+  assert.equal(currentText(got), 'v1');
+  assert.equal(got.copies, 1);
+  assert.deepEqual(got.memories, ['m']);
+  await s2.deletePrompt(p.id);
+  assert.equal(s2.getPrompt(p.id), null);
+  assert.equal(await s2.updatePrompt('missing', { title: 'x' }), null);
 });
 
-test('a corrupt saved document falls back to defaults', async () => {
-  const store = createStore(memoryAdapter({ [DATA_KEY]: '{not json' }));
-  const data = await store.load();
-  assert.deepEqual(data, defaults());
+test('memories: add, no duplicates, switch off, edit, delete', async () => {
+  const s = createStore(memoryAdapter());
+  await s.load();
+  const a = await s.addMemory('  رد بالعامية  ');
+  assert.equal(a.text, 'رد بالعامية');
+  assert.equal(await s.addMemory('رد بالعامية'), null);
+  assert.equal(await s.addMemory('   '), null);
+  const b = await s.addMemory('خليك مختصر');
+  await s.updateMemory(a.id, { on: false });
+  assert.deepEqual(s.activeMemories(), ['خليك مختصر']);
+  await s.updateMemory(b.id, { text: 'مختصر جدًا' });
+  assert.deepEqual(s.activeMemories(), ['مختصر جدًا']);
+  await s.removeMemory(b.id);
+  assert.deepEqual(s.memories.map((m) => m.text), ['رد بالعامية']);
 });
 
-test('subscribers hear about changes', async () => {
-  const store = createStore(memoryAdapter());
-  await store.load();
-  let calls = 0;
-  const off = store.subscribe(() => { calls += 1; });
-  await store.setSettings({ theme: 'dark' });
+test('ideas are saved once and removed', async () => {
+  const s = createStore(memoryAdapter());
+  await s.load();
+  const idea = { kind: 'next', title: 't', desc: 'd', request: 'r' };
+  const one = await s.saveIdea(idea, 'code');
+  const two = await s.saveIdea(idea, 'code');
+  assert.equal(s.ideas.length, 1);
+  assert.equal(one.id, two.id);
+  assert.equal(one.type, 'code');
+  assert.equal(await s.saveIdea({ title: 'no request' }), null);
+  await s.removeIdea(one.id);
+  assert.equal(s.ideas.length, 0);
+});
+
+test('the API key is stored apart from the data and never exported', async () => {
+  const adapter = memoryAdapter();
+  const s = createStore(adapter);
+  await s.load();
+  await s.setApiKey(' sk-ant-secret ');
+  await s.createPrompt({ lazy: 'x' });
+  assert.equal(adapter.dump()[API_KEY], 'sk-ant-secret');
+  assert.doesNotMatch(adapter.dump()[DATA_KEY], /sk-ant/);
+  assert.doesNotMatch(s.exportJson(), /sk-ant/);
+  await s.setApiKey('');
+  assert.equal(API_KEY in adapter.dump(), false);
+});
+
+test('import adds what is new and leaves the rest alone', async () => {
+  const src = createStore(memoryAdapter());
+  await src.load();
+  const p = await src.createPrompt({ lazy: 'shared' });
+  await src.addVersion(p.id, { kind: 'initial', text: 'v', engine: 'offline' });
+  await src.addMemory('m1');
+  await src.saveIdea({ kind: 'wild', title: 't', request: 'r' });
+  const file = src.exportJson();
+
+  const dst = createStore(memoryAdapter());
+  await dst.load();
+  await dst.addMemory('m1');
+  assert.deepEqual(await dst.importJson(file), { prompts: 1, memories: 0, ideas: 1 });
+  assert.deepEqual(await dst.importJson(file), { prompts: 0, memories: 0, ideas: 0 });
+  assert.equal(currentText(dst.getPrompt(p.id)), 'v');
+  await assert.rejects(dst.importJson('{"app":"other"}'), /bad_file/);
+  await assert.rejects(dst.importJson('not json'), /bad_file/);
+});
+
+test('clearAll keeps settings and the key', async () => {
+  const s = createStore(memoryAdapter());
+  await s.load();
+  await s.setSettings({ lang: 'en' });
+  await s.setApiKey('sk-ant-k');
+  await s.createPrompt({ lazy: 'x' });
+  await s.addMemory('m');
+  await s.clearAll();
+  assert.equal(s.prompts.length + s.memories.length + s.ideas.length, 0);
+  assert.equal(s.settings.lang, 'en');
+  assert.equal(s.getApiKey(), 'sk-ant-k');
+});
+
+test('subscribers hear every change', async () => {
+  const s = createStore(memoryAdapter());
+  await s.load();
+  let n = 0;
+  const off = s.subscribe(() => { n += 1; });
+  await s.setSettings({ theme: 'light' });
+  await s.addMemory('x');
   off();
-  await store.setSettings({ theme: 'light' });
-  assert.equal(calls, 1);
+  await s.addMemory('y');
+  assert.equal(n, 2);
 });

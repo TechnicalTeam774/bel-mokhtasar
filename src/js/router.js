@@ -2,7 +2,7 @@
 // on top, so the hardware back button walks back one screen at a time, then to
 // Home, and only then lets the app close.
 
-export const TABS = ['home', 'practice', 'progress', 'settings'];
+export const TABS = ['home', 'library', 'memories', 'settings'];
 
 export function createRouter({ views, el, ctx, onChange = () => {} }) {
   let stack = [{ name: 'home', params: {} }];
@@ -21,10 +21,14 @@ export function createRouter({ views, el, ctx, onChange = () => {} }) {
     mounted = null;
     const { name, params } = current();
     const view = views[name];
-    el.innerHTML = '';
+    // Each screen gets a fresh container, so the listeners it adds go away with
+    // it instead of piling up on #view and firing for screens already closed.
+    const host = document.createElement('div');
+    host.className = 'view-host';
+    el.replaceChildren(host);
     el.scrollTop = 0;
     window.scrollTo(0, 0);
-    mounted = view.mount(el, ctx, params) || null;
+    mounted = view.mount(host, ctx, params) || null;
     onChange({ name, params, view, depth: stack.length });
   }
 

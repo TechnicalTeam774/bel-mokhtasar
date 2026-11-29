@@ -1,70 +1,230 @@
-import { esc, icon, bar } from '../ui.js';
-import { dailyPick } from '../exercises.js';
-import { dayKey, levelOf, liveStreak, SKILLS } from '../store.js';
+// "New": the request box, type and engine pickers, memory switch, microphone,
+// prompt/template switch, the person's recent prompts and ready-made prompts.
+
+import { esc, icon, toast, autoGrow, relTime, TYPE_ICONS } from '../ui.js';
+import { typeBadge, pickType, pickEngine, currentEngine, wireMic, engineLabel } from './shared.js';
+import { CATEGORIES, DISCOVER, discoverIn } from '../discover.js';
+
+// Kept while the app is open, so a half-written request survives leaving the tab.
+const draft = { text: '', type: 'auto', mode: 'prompt', cat: 'picks' };
 
 export default {
   root: true,
   title: (ctx) => ctx.t('app_name'),
   mount(el, ctx) {
     const { t, store } = ctx;
-    const p = store.progress;
-    const goal = store.settings.dailyGoal;
-    const today = p.days[dayKey()] || 0;
-    const streak = liveStreak(p);
-    const lvl = levelOf(p.xp);
-    const daily = dailyPick(dayKey());
-    const hour = new Date().getHours();
-    const greet = hour < 12 ? t('greet_morning') : t('greet_evening');
-    const last = p.history[0];
-    const goalPct = Math.min(100, Math.round((today / goal) * 100));
+    const lang = store.settings.lang;
+    let phIndex = 0;
+    let mic = null;
 
     el.innerHTML = `
-      <section class="hero">
-        <p class="hero-greet">${esc(greet)}</p>
-        <h1 class="hero-title">${esc(t('home_title'))}</h1>
-        <p class="hero-sub">${esc(t('home_sub'))}</p>
-        <div class="stats">
-          <div class="stat"><span class="stat-ic flame">${icon('flame', 20)}</span><b data-testid="streak">${streak}</b><small>${esc(t('stat_streak'))}</small></div>
-          <div class="stat"><span class="stat-ic bolt">${icon('bolt', 20)}</span><b>${lvl.level}</b><small>${esc(t('stat_level'))}</small></div>
-          <div class="stat"><b data-testid="today">${today}/${goal}</b><small>${esc(t('stat_today'))}</small>${bar(goalPct, t('stat_today'))}</div>
+      <section class="home" data-testid="home">
+        <div class="home-hero">
+          <h2 class="home-title" id="home-title"></h2>
+          <p class="home-sub" id="home-sub"></p>
         </div>
-      </section>
+        <form class="composer" id="composer" novalidate>
+          <label class="sr-only" for="lazy">${esc(t('composer_label'))}</label>
+          <textarea id="lazy" rows="3" dir="auto" enterkeyhint="enter" autocomplete="off"></textarea>
+          <div class="composer-bar">
+            <div class="bar-group">
+              <button type="button" class="pill" data-act="type" data-testid="type-btn"></button>
+              <button type="button" class="pill ghost" data-act="engine" data-testid="engine-btn"></button>
+            </div>
+            <div class="bar-group end">
+              <button type="button" class="icon-btn round" data-act="memory" data-testid="memory-btn"></button>
+              <button type="button" class="icon-btn round" id="mic" data-testid="mic"></button>
+              <button type="submit" class="send-btn" id="send" aria-label="${esc(t('send'))}" data-testid="send">${icon('send', 22)}</button>
+            </div>
+          </div>
+        </form>
+        <div class="seg mode-seg" role="radiogroup" aria-label="${esc(t('set_mode'))}">
+          <button type="button" role="radio" data-mode="prompt">${icon('bubble', 18)}<span>${esc(t('mode_prompt'))}</span></button>
+          <button type="button" role="radio" data-mode="template">${icon('template', 18)}<span>${esc(t('mode_template'))}</span></button>
+        </div>
+        <section class="recent" id="recent"></section>
+        <section class="discover">
+          <div class="sec-head"><div><h3>${esc(t('discover_title'))}</h3><p class="muted small">${esc(t('discover_sub'))}</p></div></div>
+          <div class="cat-row" role="tablist" aria-label="${esc(t('discover_title'))}">
+            ${CATEGORIES.map((c) => `<button type="button" role="tab" class="cat" data-cat="${c}">${esc(t(`cat_${c}`))}</button>`).join('')}
+          </div>
+          <div class="disc-grid" id="disc"></div>
+        </section>
+      </section>`;
 
-      <button class="card daily" type="button" data-act="daily">
-        <span class="card-kicker">${esc(t('daily_title'))}</span>
-        <span class="card-main">${esc(t(`type_${daily.type}`))}</span>
-        <span class="card-meta">${esc(t('daily_meta', { n: daily.size }))}</span>
-        <span class="card-go">${icon('play', 18)}</span>
-      </button>
+    const box = el.querySelector('#lazy');
+    const form = el.querySelector('#composer');
+    box.value = draft.text;
 
-      <button class="card coach-cta" type="button" data-act="coach">
-        <span class="cta-ic">${icon('wand', 26)}</span>
-        <span>
-          <span class="card-main">${esc(t('coach_cta_title'))}</span>
-          <span class="card-meta">${esc(t('coach_cta_sub'))}</span>
-        </span>
-      </button>
+    function renderMode() {
+      const tpl = draft.mode === 'template';
+      el.querySelector('#home-title').textContent = t(tpl ? 'home_title_tpl' : 'home_title');
+      el.querySelector('#home-sub').textContent = t(tpl ? 'home_sub_tpl' : 'home_sub');
+      for (const b of el.querySelectorAll('[data-mode]')) b.setAttribute('aria-checked', String(b.dataset.mode === draft.mode));
+      setPlaceholder();
+    }
 
-      <h2 class="section-title">${esc(t('skills_title'))}</h2>
-      <div class="panel skills">
-        ${SKILLS.map((s) => {
-          const v = p.skills[s];
-          return `<div class="skill"><span class="skill-name">${esc(t(`skill_${s}`))}</span>${bar(v.n ? v.avg : 0, t(`skill_${s}`))}<span class="skill-val">${v.n ? Math.round(v.avg) : '–'}</span></div>`;
-        }).join('')}
-        ${p.history.length ? '' : `<p class="muted small">${esc(t('skills_empty'))}</p>`}
-      </div>
+    function setPlaceholder() {
+      box.placeholder = draft.mode === 'template' ? t('composer_ph_tpl') : t(`ph_${(phIndex % 4) + 1}`);
+    }
 
-      <h2 class="section-title">${esc(t('last_title'))}</h2>
-      ${last
-        ? `<div class="panel last"><span>${esc(t(`type_${last.type}`))}</span><b>${last.score}/100</b><small>+${last.xp} XP</small></div>`
-        : `<div class="panel empty"><p>${esc(t('last_empty'))}</p></div>`}
-    `;
+    function renderBar() {
+      el.querySelector('[data-act="type"]').innerHTML = `${icon(TYPE_ICONS[draft.type], 16)}<span>${esc(t('type_label', { type: t(`type_${draft.type}`) }))}</span>${icon('down', 14)}`;
+      const eng = currentEngine(ctx);
+      el.querySelector('[data-act="engine"]').innerHTML = `${icon(eng === 'offline' ? 'template' : 'spark', 16)}<span>${esc(engineLabel(t, eng))}</span>${icon('down', 14)}`;
+      const memBtn = el.querySelector('[data-act="memory"]');
+      const memOn = store.settings.useMemory && store.activeMemories().length > 0;
+      memBtn.innerHTML = icon('brain', 20);
+      memBtn.classList.toggle('lit', memOn);
+      memBtn.setAttribute('aria-pressed', String(memOn));
+      memBtn.setAttribute('aria-label', t(memOn ? 'memory_on' : 'memory_off'));
+      memBtn.title = t(memOn ? 'memory_on' : 'memory_off');
+    }
 
-    el.addEventListener('click', (e) => {
+    function renderRecent() {
+      const list = [...store.prompts].sort((a, b) => b.updated.localeCompare(a.updated)).slice(0, 3);
+      const sec = el.querySelector('#recent');
+      if (!list.length) {
+        sec.innerHTML = '';
+        sec.hidden = true;
+        return;
+      }
+      sec.hidden = false;
+      sec.innerHTML = `<div class="sec-head"><h3>${esc(t('recent_title'))}</h3><button type="button" class="link-btn" data-act="all">${esc(t('see_all'))}</button></div>
+        <div class="recent-list">${list.map((p) => `<button type="button" class="recent-item" data-open="${esc(p.id)}">
+          <span class="recent-title" dir="auto">${esc(p.title || p.lazy)}</span>
+          <span class="recent-meta">${typeBadge(t, p.type)}<span class="muted small">${esc(relTime(p.updated, t))}</span></span>
+        </button>`).join('')}</div>`;
+    }
+
+    function renderDiscover() {
+      for (const b of el.querySelectorAll('[data-cat]')) {
+        const on = b.dataset.cat === draft.cat;
+        b.setAttribute('aria-selected', String(on));
+        b.classList.toggle('on', on);
+      }
+      el.querySelector('#disc').innerHTML = discoverIn(draft.cat).map((d) => {
+        const x = d[lang] || d.ar;
+        return `<button type="button" class="disc-card" data-disc="${esc(d.id)}">
+          ${typeBadge(t, d.type)}
+          <b dir="auto">${esc(x.title)}</b>
+          <span class="muted small" dir="auto">${esc(x.desc)}</span>
+        </button>`;
+      }).join('');
+    }
+
+    renderMode();
+    renderBar();
+    renderRecent();
+    renderDiscover();
+    autoGrow(box, 320);
+
+    const rotate = setInterval(() => {
+      if (box.value || document.activeElement === box) return;
+      phIndex += 1;
+      setPlaceholder();
+    }, 3500);
+
+    box.addEventListener('input', () => {
+      draft.text = box.value;
+      autoGrow(box, 320);
+    });
+    // Ctrl/Cmd+Enter sends from a keyboard.
+    box.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        form.requestSubmit();
+      }
+    });
+
+    mic = wireMic(ctx, el.querySelector('#mic'), box, {
+      onChange: () => {
+        draft.text = box.value;
+        autoGrow(box, 320);
+      },
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (mic) await mic.stop();
+      const text = box.value.trim();
+      if (!text) {
+        toast(t('empty_request'));
+        box.focus();
+        return;
+      }
+      const memories = store.settings.useMemory ? store.activeMemories() : [];
+      const p = await store.createPrompt({ lazy: text, type: draft.type, mode: draft.mode, outLang: store.settings.outLang, memories });
+      draft.text = '';
+      ctx.actions.generate(p.id);
+      ctx.nav.go('prompt', { id: p.id });
+    });
+
+    el.addEventListener('click', async (e) => {
+      const modeBtn = e.target.closest('[data-mode]');
+      if (modeBtn) {
+        draft.mode = modeBtn.dataset.mode;
+        renderMode();
+        return;
+      }
+      const cat = e.target.closest('[data-cat]');
+      if (cat) {
+        draft.cat = cat.dataset.cat;
+        renderDiscover();
+        return;
+      }
+      const open = e.target.closest('[data-open]');
+      if (open) {
+        ctx.nav.go('prompt', { id: open.dataset.open });
+        return;
+      }
+      const disc = e.target.closest('[data-disc]');
+      if (disc) {
+        const d = DISCOVER.find((x) => x.id === disc.dataset.disc);
+        if (!d) return;
+        const x = d[lang] || d.ar;
+        box.value = x.lazy;
+        draft.text = x.lazy;
+        draft.type = d.type;
+        renderBar();
+        autoGrow(box, 320);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        box.focus({ preventScroll: true });
+        const at = x.lazy.indexOf('[');
+        const end = x.lazy.indexOf(']', at);
+        if (at >= 0 && end > at) box.setSelectionRange(at, end + 1);
+        toast(t('discover_filled'));
+        return;
+      }
       const act = e.target.closest('[data-act]');
       if (!act) return;
-      if (act.dataset.act === 'daily') ctx.nav.go('player', { type: daily.type, size: daily.size, daily: true });
-      if (act.dataset.act === 'coach') ctx.nav.go('coach');
+      const a = act.dataset.act;
+      if (a === 'type') {
+        const v = await pickType(t, draft.type);
+        if (v) {
+          draft.type = v;
+          renderBar();
+        }
+      } else if (a === 'engine') {
+        if (await pickEngine(ctx)) renderBar();
+      } else if (a === 'memory') {
+        if (!store.activeMemories().length) {
+          toast(t('memory_none'));
+          return;
+        }
+        await store.setSettings({ useMemory: !store.settings.useMemory });
+        renderBar();
+        toast(t(store.settings.useMemory ? 'memory_on' : 'memory_off'), { ms: 1400 });
+      } else if (a === 'all') {
+        ctx.nav.go('library');
+      }
     });
+
+    return {
+      destroy() {
+        clearInterval(rotate);
+        if (mic) mic.stop();
+      },
+    };
   },
 };

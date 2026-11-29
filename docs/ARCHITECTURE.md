@@ -2,67 +2,45 @@
 
 ## Overview
 
-The app is a single-page web app bundled by esbuild into `www/app.js` and packaged by Capacitor 8 as an Android app. There is no backend. Everything the person does is stored on the device; the only network call is the optional request to the Anthropic Messages API when the person has saved their own API key.
+The app turns a rough request into a structured prompt. It is a single page of plain JavaScript (ES modules, no framework) bundled by esbuild into `www/app.js`, wrapped by Capacitor 8 for Android and published as-is on GitHub Pages.
 
 ```
-main.js ─┬─ store.js ── platform.storageAdapter (Preferences / localStorage)
-         ├─ claude.js ─ platform.httpTransport (CapacitorHttp / fetch)
-         ├─ router.js ─ views/*.js ─┬─ scoring.js
-         │                          ├─ exercises.js
-         │                          ├─ speech.js (plugin / Web Speech API)
-         │                          └─ ui.js, views/shared.js
-         └─ i18n.js
+main.js ── router.js ── views/ (home, prompt, library, memories, settings, onboarding)
+   │                       │
+   ├── store.js            ├── actions.js ── engine/index.js ─┬─ engine/prompts.js ── claude.js ── platform.js (HTTP)
+   ├── i18n.js             │                                   └─ engine/offline.js ── engine/types.js
+   └── platform.js         └── markdown.js, discover.js, ui.js
 ```
 
-Modules that hold logic (`scoring`, `exercises`, `store`, `claude`, `i18n`, `router`) import nothing from Capacitor, so the unit tests run them directly in Node. Platform code lives only in `platform.js` and `speech.js`.
+Everything that touches Android or the browser lives in `platform.js` and `speech.js`; the rest is pure and tested in Node.
 
 ## Screens and navigation
 
-`router.js` keeps a stack. The four tabs (Home, Practice, Progress, Settings) are roots; the player, free practice and onboarding are pushed on top. The hardware back button (`@capacitor/app` `backButton`) and the on-screen back arrow both call `handleBack()` in `main.js`:
+`router.js` keeps a stack. The four tabs (New, Library, Memory, Settings) are roots; the prompt page is pushed on top. Each screen is mounted into a fresh container, so its listeners go away with it. The hardware back button (and Escape in a browser) closes an open sheet or dialog first, then lets the screen handle it (the prompt page closes its editors), then pops the stack, then goes to New, and only then exits after a second press. From 900 px wide the tab bar becomes a side rail and the prompt page puts its panel (Improve, Context, Versions, Settings) beside the prompt.
 
-1. close an open dialog, else
-2. let the current screen handle it (the player asks before leaving a session), else
-3. pop one screen, else go to Home, else
-4. on Home, a second press within two seconds exits the app.
+## Writing prompts (`engine/`)
 
-## Offline scoring (`scoring.js`)
+- `index.js` picks the writer: Claude when an API key is saved and a Claude model is chosen, otherwise the offline writer; any call can be forced offline (used by "Make it offline" after an error). Every result names the engine that wrote it.
+- `prompts.js` holds what Claude is told: never carry out the request, keep every fact, use [placeholders] for missing ones, markdown sections, length to fit the task, the person's memory where relevant, guidance per type, `{{variables}}` in template mode, and up to three clarifying questions and two next ideas. Replies come back in simple tags (`<title>`, `<type>`, `<prompt>`, `<questions>`, `<next>`, `<wild>`), which survive long markdown far better than JSON and can still be read when a reply is cut off.
+- `offline.js` keeps the request word for word as the goal and adds the context from answers, the role, steps, constraints and format for the type, and the memory. It guesses the type from task words (weighted above topic words, with a bonus for whichever comes first) and the language from the script. Answers given later are merged into the existing text, so hand edits survive.
+- `types.js` is the data behind both: types, keywords, per-type content in Arabic (Modern Standard Arabic for the prompt, Egyptian Arabic for questions) and English.
 
-A request is normalised (alef forms, ى/ي, ة/ه, Arabic-Indic digits, thousand separators, lower case) and checked for five elements with word lists in Egyptian Arabic and English:
-
-| Element | Signal |
-|---|---|
-| goal | an action verb or request phrase (عايز، اكتب، لخّص، write, compare…) |
-| context | specific facts (numbers, IDs, dates, acronyms) or topic words |
-| source | files, statements, sheets, attachments, transcripts |
-| format | email, table, bullets, lines, tone, or "N lines/words" |
-| limits | ممنوع، من غير، don't, without, only… |
-
-It also finds filler words (يعني، اللي هو، um…), vague phrases (حاجة كده، stuff…) and specifics. The overall score weights structure 35%, clarity 25%, precision 20% and brevity 20%. Each drill type has its own scorer on top of this (`scoreStructure`, `scoreCorrection`, `scoreShorten`, `analyzeSpeech`); numeric facts must match as whole numbers. Every tip is a translation key, so the analysis is language-neutral.
+`actions.js` runs each operation as a job keyed by prompt id: the screen can be left while Claude writes, and the result is saved and shown when the prompt is opened again. A failed job is kept with a retry (optionally offline) for the screen to offer.
 
 ## Data (`store.js`)
 
-One JSON document under `bm.data`:
-
-```json
-{
-  "v": 1,
-  "settings": { "lang": "ar", "speechLang": "ar-EG", "theme": "system", "dailyGoal": 3, "model": "claude-haiku-5-5", "onboarded": true },
-  "progress": { "xp": 0, "streak": 0, "lastDay": null, "days": {}, "skills": {}, "byType": {}, "history": [] }
-}
-```
-
-`migrate()` repairs any stored document (unknown values fall back to defaults), so an old or damaged file never stops the app from opening. The API key is stored separately under `bm.apiKey` and is never part of an export. History keeps the last 60 attempts; `days` keeps 60 days.
+One JSON document (`bm.data`, schema 2): settings, up to 150 prompts (each with its request, type, form, language, up to 15 versions, questions, answers, ideas, memories used, copy count and template values), saved ideas and memories. The API key is stored apart (`bm.apiKey`) so it never appears in an export. Anything loaded or imported is sanitised field by field; data from the 1.x practice app keeps its settings and shows the new intro once. On the phone the document lives in Capacitor Preferences, in a browser in localStorage, with an in-memory fallback.
 
 ## Claude (`claude.js`)
 
-- `POST https://api.anthropic.com/v1/messages` with `anthropic-version: 2026-10-21`, `x-api-key`, and no `temperature`/`top_p`/`top_k` (that API version rejects them).
-- On the phone the call goes through `CapacitorHttp`, so it leaves from Android itself and browser CORS rules do not apply. In a browser it uses `fetch`.
-- The coaching prompt asks for JSON (`score`, `strengths`, `missing`, `improved`, `tip`) in the interface language; the reply is parsed defensively and shown raw if it is not JSON.
-- Every failure maps to a code (`auth`, `cors`, `billing`, `rate`, `overloaded`, `timeout`, `network`…) with a message telling the person what to do. Requests time out after 30 seconds.
+- `POST https://api.anthropic.com/v1/messages` with `x-api-key`, `anthropic-version: 2026-10-21` and `content-type`. No `temperature`, `top_p` or `top_k` (that API version rejects them).
+- Models: `claude-haiku-5-5` (default), `claude-sonnet-5-5`, `claude-opus-5-5`.
+- On Android the call goes through Capacitor's native HTTP, so browser CORS rules do not apply. In a browser it uses `fetch` with `anthropic-dangerous-direct-browser-access: true`.
+- Every failure maps to a code (`auth`, `cors`, `billing`, `rate`, `overloaded`, `timeout`, `network`…) with a message telling the person what to do. Requests time out after 120 seconds.
 
 ## Speech (`speech.js`)
 
-On Android, `@capgo/capacitor-speech-recognition` with partial results and `keepListeningMs`; the manifest declares `android.speech.RecognitionService` in `<queries>` so Android 11+ can see the recognizer. Recognizers stop on a pause, so while the person has not pressed stop the session restarts and keeps the text so far. In a browser the Web Speech API is used the same way. Without either, the drill falls back to typing.
+On Android, `@capgo/capacitor-speech-recognition` with partial results and `keepListeningMs`; the manifest declares `android.speech.RecognitionService` in `<queries>` so Android 11+ can see the recognizer. Recognizers stop on a pause, so while the person has not pressed stop the session restarts and keeps the text so far. In a browser the Web Speech API is used the same way. Without either, the person types instead.
 
 ## Error handling
 
@@ -75,7 +53,7 @@ On Android, `@capgo/capacitor-speech-recognition` with partial results and `keep
 
 The same `www/` folder is published on GitHub Pages. `web/manifest.webmanifest` and the icons in `web/icons/` make it installable from the browser menu. `src/sw.js` is a cache-first service worker: `make-www.mjs` stamps it with the version and the list of every built file, so each release gets its own cache and the old one is deleted on activation. It only handles GET requests to the site's own origin; calls to the Anthropic API pass through. It is registered only on HTTPS outside the Android app, and when a new version takes over, the page reloads once.
 
-In a browser the API key sits in that browser's localStorage and the API call goes out with `anthropic-dangerous-direct-browser-access: true`. An organisation that blocks browser calls gets the `cors` message.
+In a browser the API key sits in that browser's localStorage and the API call goes out with `anthropic-dangerous-direct-browser-access: true`. An organisation that blocks browser calls gets the `cors` message. The library can be exported to a file and imported in another browser or on the phone.
 
 ## Android build
 

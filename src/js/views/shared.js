@@ -1,32 +1,11 @@
-// Pieces of feedback UI used by both the exercise player and free practice.
+// Pieces used by more than one screen: Claude error text, the type badge,
+// the engine label, the microphone button and the type/engine pickers.
 
-import { esc, icon, scoreRing, scoreBand, toast } from '../ui.js';
+import { esc, icon, toast, pickSheet, TYPE_ICONS } from '../ui.js';
 import { ClaudeError } from '../claude.js';
-
-export function renderParts(t, parts) {
-  if (!parts || !parts.length) return '';
-  return `<ul class="parts">${parts.map((p) => `<li class="${p.ok ? 'ok' : 'no'}">${icon(p.ok ? 'check' : 'cross', 18)}<span>${esc(t(p.key, p.vars))}</span></li>`).join('')}</ul>`;
-}
-
-export function renderTips(t, tips, max = 3) {
-  const list = (tips || []).slice(0, max);
-  if (!list.length) return '';
-  return `<div class="tips"><h3>${esc(t('tips_title'))}</h3><ul>${list.map((tip) => `<li>${esc(t(tip.key, tip.vars))}</li>`).join('')}</ul></div>`;
-}
-
-export function verdict(t, score) {
-  return t(`verdict_${scoreBand(score)}`);
-}
-
-export function resultHead(t, score, xp) {
-  return `<div class="result-head">
-    ${scoreRing(score)}
-    <div>
-      <h3 class="verdict" data-testid="verdict">${esc(verdict(t, score))}</h3>
-      ${xp ? `<p class="xp-gain">+${xp} XP</p>` : ''}
-    </div>
-  </div>`;
-}
+import { TYPE_CHOICES, TYPES } from '../engine/types.js';
+import { ENGINES } from '../store.js';
+import { speechAvailable, startListening, SpeechError } from '../speech.js';
 
 export function claudeErrorText(t, err) {
   const code = err instanceof ClaudeError ? err.code : 'unknown';
@@ -35,55 +14,124 @@ export function claudeErrorText(t, err) {
   return msg === key ? t('claude_err_unknown') : msg;
 }
 
-export function renderClaudeFeedback(t, fb) {
-  if (!fb.strengths.length && !fb.missing.length && !fb.improved && !fb.tip) {
-    return `<div class="ai-card"><div class="ai-head">${icon('spark', 18)}<b>${esc(t('claude_says'))}</b></div><p class="ai-raw">${esc(fb.raw)}</p></div>`;
-  }
-  return `<div class="ai-card" data-testid="ai-card">
-    <div class="ai-head">${icon('spark', 18)}<b>${esc(t('claude_says'))}</b>${fb.score != null ? `<span class="ai-score">${fb.score}/100</span>` : ''}</div>
-    ${fb.strengths.length ? `<h4>${esc(t('ai_strengths'))}</h4><ul>${fb.strengths.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}
-    ${fb.missing.length ? `<h4>${esc(t('ai_missing'))}</h4><ul>${fb.missing.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}
-    ${fb.improved ? `<h4>${esc(t('ai_improved'))}</h4><pre class="ai-improved">${esc(fb.improved)}</pre><button class="btn ghost small" type="button" data-act="copy-improved">${icon('copy', 16)} ${esc(t('copy'))}</button>` : ''}
-    ${fb.tip ? `<p class="ai-tip"><b>${esc(t('ai_tip'))}</b> ${esc(fb.tip)}</p>` : ''}
-  </div>`;
+export function typeBadge(t, type, { button = false } = {}) {
+  const inner = `${icon(TYPE_ICONS[type] || 'bubble', 14)}<span>${esc(t(`type_${type}`))}</span>`;
+  return button
+    ? `<button type="button" class="badge badge-${esc(type)}" data-act="pick-type" aria-label="${esc(t('pick_type'))}: ${esc(t(`type_${type}`))}">${inner}${icon('down', 14)}</button>`
+    : `<span class="badge badge-${esc(type)}">${inner}</span>`;
 }
 
-// Wires the "Ask Claude" button inside `scope`: shows a spinner, calls the
-// coach and swaps in the feedback card, or an error with what to do about it.
-export function bindClaude(scope, ctx, getPayload) {
-  const btn = scope.querySelector('[data-act="ask-claude"]');
-  const slot = scope.querySelector('[data-slot="claude"]');
-  if (!btn || !slot) return;
-  let improved = '';
-  btn.addEventListener('click', async () => {
-    if (!ctx.claude.hasKey()) {
-      ctx.nav.go('settings', { focus: 'claude' });
+export function engineLabel(t, engine) {
+  return t(`engine_${engine}`);
+}
+
+export async function pickType(t, value) {
+  return pickSheet({
+    title: t('pick_type'),
+    value,
+    testid: 'type-sheet',
+    options: TYPE_CHOICES.map((k) => ({ value: k, label: t(`type_${k}`), desc: t(`type_${k}_desc`), icon: TYPE_ICONS[k] })),
+  });
+}
+
+export async function pickConcreteType(t, value) {
+  return pickSheet({
+    title: t('pick_type'),
+    value,
+    testid: 'type-sheet',
+    options: TYPES.map((k) => ({ value: k, label: t(`type_${k}`), desc: t(`type_${k}_desc`), icon: TYPE_ICONS[k] })),
+  });
+}
+
+// The engine picker. Without a key the Claude models are listed but lead to Settings.
+export async function pickEngine(ctx) {
+  const { t, store } = ctx;
+  const hasKey = Boolean(store.getApiKey());
+  const choice = await pickSheet({
+    title: t('pick_engine'),
+    value: hasKey ? store.settings.model : 'offline',
+    testid: 'engine-sheet',
+    options: ENGINES.map((e) => ({
+      value: e,
+      label: t(`engine_${e}`),
+      desc: t(`engine_${e}_desc`),
+      icon: e === 'offline' ? 'template' : 'spark',
+      note: e !== 'offline' && !hasKey ? t('engine_needs_key') : '',
+    })),
+  });
+  if (!choice) return null;
+  if (choice !== 'offline' && !hasKey) {
+    await store.setSettings({ model: choice });
+    ctx.nav.go('settings', { focus: 'claude' });
+    return null;
+  }
+  await store.setSettings({ model: choice });
+  return choice;
+}
+
+// Current engine: the chosen Claude model when a key is saved, otherwise offline.
+export function currentEngine(ctx) {
+  const m = ctx.store.settings.model;
+  return ctx.store.getApiKey() && m !== 'offline' ? m : 'offline';
+}
+
+// Wires a microphone button to a text box: speech is added after what is
+// already typed. Returns { stop } so the view can stop it when it goes away.
+export function wireMic(ctx, button, field, { onChange = () => {} } = {}) {
+  const { t } = ctx;
+  let session = null;
+  let base = '';
+  const setOn = (on) => {
+    button.classList.toggle('on', on);
+    button.setAttribute('aria-pressed', String(on));
+    button.setAttribute('aria-label', on ? t('mic_stop') : t('mic_start'));
+    button.innerHTML = icon(on ? 'stop' : 'mic', 20);
+  };
+  setOn(false);
+
+  async function start() {
+    if (!(await speechAvailable())) {
+      toast(t('speech_err_unavailable'), { kind: 'error' });
       return;
     }
-    btn.disabled = true;
-    slot.innerHTML = `<div class="ai-card loading" aria-busy="true"><span class="spinner"></span>${esc(ctx.t('claude_thinking'))}</div>`;
+    base = field.value.trim();
     try {
-      const fb = await ctx.claude.coach(getPayload());
-      improved = fb.improved;
-      slot.innerHTML = renderClaudeFeedback(ctx.t, fb);
-      btn.hidden = true;
-    } catch (err) {
-      slot.innerHTML = `<div class="ai-card error" role="alert">${esc(claudeErrorText(ctx.t, err))}</div>`;
-      btn.disabled = false;
+      session = await startListening({
+        lang: ctx.store.settings.speechLang,
+        onText: (text) => {
+          field.value = [base, text].filter(Boolean).join(base ? ' ' : '');
+          onChange();
+        },
+        onEnd: () => {
+          session = null;
+          setOn(false);
+        },
+        onError: (e) => toast(t(`speech_err_${e.code || 'unknown'}`), { kind: 'error' }),
+      });
+      setOn(true);
+      toast(t('listening'), { ms: 1500 });
+    } catch (e) {
+      session = null;
+      setOn(false);
+      toast(t(`speech_err_${e instanceof SpeechError ? e.code : 'unknown'}`), { kind: 'error' });
     }
-  });
-  slot.addEventListener('click', async (e) => {
-    if (!e.target.closest('[data-act="copy-improved"]')) return;
-    const ok = await ctx.platform.copyText(improved);
-    toast(ok ? ctx.t('copied') : ctx.t('copy_failed'));
-  });
+  }
+
+  async function stop() {
+    const s = session;
+    session = null;
+    setOn(false);
+    if (s) await s.stop().catch(() => '');
+  }
+
+  button.addEventListener('click', () => (session ? stop() : start()));
+  return { stop };
 }
 
-export function claudeButton(t, hasKey) {
-  return `<button class="btn claude" type="button" data-act="ask-claude">${icon('spark', 18)} ${esc(hasKey ? t('ask_claude') : t('ask_claude_setup'))}</button><div data-slot="claude"></div>`;
-}
-
-export function fmtTime(sec) {
-  const s = Math.max(0, Math.floor(sec));
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+// Copies text and counts it as a copy of the prompt.
+export async function copyPrompt(ctx, id, text) {
+  const ok = await ctx.platform.copyText(text);
+  toast(ok ? ctx.t('copied') : ctx.t('copy_failed'), { kind: ok ? 'info' : 'error' });
+  if (ok && id) await ctx.store.countCopy(id);
+  return ok;
 }

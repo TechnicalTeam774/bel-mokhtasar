@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { DICT, translate, makeT } from '../../src/js/i18n.js';
-import { TYPES, TEMPLATES, ELEMENT_KEYS } from '../../src/js/exercises.js';
-import { SKILLS, MODELS } from '../../src/js/store.js';
+import { TYPE_CHOICES } from '../../src/js/engine/types.js';
+import { ENGINES, OUT_LANGS, MODES, THEMES, VERSION_KINDS } from '../../src/js/store.js';
+import { CATEGORIES } from '../../src/js/discover.js';
 import { TABS } from '../../src/js/router.js';
 
 test('Arabic and English have exactly the same keys, none empty', () => {
@@ -29,36 +30,43 @@ test('every key the code uses exists', () => {
   for (const file of walk('src/js').filter((f) => f.endsWith('.js'))) {
     const src = fs.readFileSync(file, 'utf8');
     for (const m of src.matchAll(/\bt\(\s*'([a-z0-9_-]+)'/g)) used.add(m[1]);
-    for (const m of src.matchAll(/key:\s*'([a-z0-9_]+)'/g)) used.add(m[1]);
     for (const m of src.matchAll(/(?:title|body):\s*'(ob\d_[a-z]+)'/g)) used.add(m[1]);
+    for (const m of src.matchAll(/'(preset_\d)'/g)) used.add(m[1]);
   }
   // Keys built from data at run time.
-  for (const type of [...TYPES, 'coach']) used.add(`type_${type}`);
-  for (const type of TYPES) used.add(`type_${type}_desc`);
-  for (const e of ELEMENT_KEYS) {
-    used.add(`el_${e}`);
-    used.add(`el_${e}_hint`);
+  for (const k of TYPE_CHOICES) {
+    used.add(`type_${k}`);
+    used.add(`type_${k}_desc`);
   }
-  for (const s of SKILLS) used.add(`skill_${s}`);
-  for (const b of ['good', 'ok', 'low']) used.add(`verdict_${b}`);
-  for (const k of Object.keys(TEMPLATES.ar)) used.add(`tpl_${k}`);
-  for (const m of MODELS) used.add(`model_${m}`);
+  for (const e of ENGINES) {
+    used.add(`engine_${e}`);
+    used.add(`engine_${e}_desc`);
+  }
   for (const tab of TABS) used.add(`tab_${tab}`);
-  for (const c of ['no_key', 'network', 'timeout', 'auth', 'cors', 'billing', 'permission', 'model', 'too_large', 'rate', 'server', 'overloaded', 'bad_request', 'bad_response', 'bad_json', 'refusal', 'empty', 'unknown']) used.add(`claude_err_${c}`);
+  for (const c of CATEGORIES) used.add(`cat_${c}`);
+  for (const l of OUT_LANGS) used.add(`out_${l}`);
+  for (const m of MODES) used.add(`mode_${m}`);
+  for (const th of THEMES) used.add(`theme_${th}`);
+  for (const k of VERSION_KINDS) used.add(`version_kind_${k}`);
+  for (const k of ['improve', 'context', 'versions', 'settings']) used.add(`p_tab_${k}`);
+  for (const k of ['next', 'wild']) used.add(`next_kind_${k}`);
+  for (const n of [1, 2, 3, 4]) used.add(`ph_${n}`);
+  for (const n of [1, 2, 3]) used.add(`writing_${n}`);
+  for (const c of ['no_key', 'network', 'timeout', 'auth', 'cors', 'billing', 'permission', 'model', 'too_large', 'rate', 'server', 'overloaded', 'bad_request', 'bad_response', 'refusal', 'empty', 'unknown']) used.add(`claude_err_${c}`);
   for (const c of ['denied', 'network', 'unavailable', 'silence', 'unknown']) used.add(`speech_err_${c}`);
   const missing = [...used].filter((k) => !(k in DICT.ar));
   assert.deepEqual(missing, []);
 });
 
 test('translate fills placeholders and falls back sensibly', () => {
-  assert.equal(translate('en', 'item_of', { n: 2, total: 5 }), 'Question 2 of 5');
-  assert.equal(translate('ar', 'item_of', { n: 2, total: 5 }), 'سؤال 2 من 5');
+  assert.equal(translate('en', 'copied_n', { n: 3 }), 'Copied 3 times');
+  assert.equal(translate('ar', 'copied_n', { n: 3 }), 'اتنسخ 3 مرة');
   assert.equal(translate('fr', 'tab_home'), DICT.ar.tab_home);
   assert.equal(translate('en', 'no_such_key'), 'no_such_key');
-  assert.equal(translate('en', 'item_of', { n: 1 }), 'Question 1 of {total}');
+  assert.equal(translate('en', 'import_done', { p: 1 }), 'Added 1 prompts and {m} instructions.');
   let lang = 'ar';
   const t = makeT(() => lang);
-  assert.equal(t('tab_home'), 'الرئيسية');
+  assert.equal(t('tab_home'), 'جديد');
   lang = 'en';
-  assert.equal(t('tab_home'), 'Home');
+  assert.equal(t('tab_home'), 'New');
 });

@@ -1,23 +1,26 @@
 // App entry: loads saved data, applies language and theme, wires the router,
-// the tab bar, the hardware back button and the global error handler.
+// the tab bar (a side rail on wide screens), the hardware back button and the
+// global error handler.
 
 import { createStore } from './store.js';
 import { createClaude } from './claude.js';
+import { createEngine } from './engine/index.js';
+import { createJobs, createActions } from './actions.js';
 import { createRouter, TABS } from './router.js';
 import { makeT } from './i18n.js';
-import { storageAdapter, httpTransport, shareText, copyText, isNative, onBackButton, exitApp } from './platform.js';
+import { storageAdapter, httpTransport, shareText, copyText, isNative, onBackButton, exitApp, setBarsStyle } from './platform.js';
 import { esc, icon, toast, isDialogOpen } from './ui.js';
 import home from './views/home.js';
-import practice from './views/practice.js';
-import player from './views/player.js';
-import coach from './views/coach.js';
-import progress from './views/progress.js';
+import prompt from './views/prompt.js';
+import library from './views/library.js';
+import memories from './views/memories.js';
 import settings from './views/settings.js';
 import onboarding from './views/onboarding.js';
 
 /* global __APP_VERSION__ */
 const VERSION = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev';
-const views = { home, practice, player, coach, progress, settings, onboarding };
+const views = { home, prompt, library, memories, settings, onboarding };
+const TAB_ICONS = { home: 'plus', library: 'library', memories: 'brain', settings: 'settings' };
 const errors = [];
 
 function logError(where, err) {
@@ -31,6 +34,19 @@ async function boot() {
   const store = createStore(storageAdapter);
   await store.load();
 
+  const claude = createClaude({
+    transport: httpTransport,
+    getKey: () => store.getApiKey(),
+    getModel: () => store.settings.model,
+  });
+  const engine = createEngine({ claude, getSettings: () => store.settings });
+  const jobs = createJobs();
+
+  const topTitle = document.getElementById('top-title');
+  const backBtn = document.getElementById('top-back');
+  const tabbar = document.getElementById('tabbar');
+  const viewEl = document.getElementById('view');
+
   const ctx = {
     store,
     errors,
@@ -38,13 +54,14 @@ async function boot() {
     lang: () => store.settings.lang,
     t: makeT(() => store.settings.lang),
     platform: { shareText, copyText, isNative },
-    claude: createClaude({
-      transport: httpTransport,
-      getKey: () => store.getApiKey(),
-      getModel: () => store.settings.model,
-      getLang: () => store.settings.lang,
-    }),
+    claude,
+    engine,
+    jobs,
+    actions: createActions({ store, engine, jobs }),
     applyPrefs,
+    setTitle: (text) => {
+      topTitle.textContent = text;
+    },
   };
 
   function applyPrefs() {
@@ -54,18 +71,15 @@ async function boot() {
     root.dir = lang === 'ar' ? 'rtl' : 'ltr';
     if (theme === 'system') root.removeAttribute('data-theme');
     else root.dataset.theme = theme;
+    setBarsStyle(theme);
     document.title = ctx.t('app_name');
+    backBtn.setAttribute('aria-label', ctx.t('back'));
     renderTabbar();
   }
 
-  const topTitle = document.getElementById('top-title');
-  const backBtn = document.getElementById('top-back');
-  const tabbar = document.getElementById('tabbar');
-  const viewEl = document.getElementById('view');
-
   function renderTabbar() {
-    const icons = { home: 'home', practice: 'practice', progress: 'progress', settings: 'settings' };
-    tabbar.innerHTML = TABS.map((tab) => `<button type="button" class="tab" data-tab="${tab}" data-testid="tab-${tab}">${icon(icons[tab], 22)}<span>${esc(ctx.t(`tab_${tab}`))}</span></button>`).join('');
+    tabbar.setAttribute('aria-label', ctx.t('app_name'));
+    tabbar.innerHTML = `<div class="rail-brand" aria-hidden="true">${icon('bubble', 26)}</div>${TABS.map((tab) => `<button type="button" class="tab" data-tab="${tab}" data-testid="tab-${tab}">${icon(TAB_ICONS[tab], 22)}<span>${esc(ctx.t(`tab_${tab}`))}</span></button>`).join('')}`;
     markTab();
   }
 

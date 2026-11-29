@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.0.0
+
+The app is now a prompt builder instead of a practice app.
+
+- Write a rough request (or say it) and get a structured prompt: goal, context, role, the task, constraints and output format.
+- Prompt types: Auto, Standard, Research, Writing, Planning, Assistant, Image, Video, Code and Automation.
+- Three clarifying questions with suggested answers; applying them rewrites the prompt as a new version. "Suggest more questions" asks again.
+- A bar at the bottom of every prompt to change it in a sentence; edit by hand; every change is a version you can go back to.
+- Change the type, the form (prompt or reusable template) or the prompt language and it is rewritten.
+- Template mode: variables in `{{double braces}}` with fields to fill and copy.
+- "What's next": two ideas for the following prompt, saved for later or made at once, plus a follow-up prompt to send after the AI replies.
+- Library with search, type filter and most-copied sort; Memory for standing instructions; ready-made prompts for finance, emails, code, planning, research, career, image and video.
+- With the person's Claude API key, Claude Haiku 5.5, Sonnet 5.5 or Opus 5.5 writes the prompt; without one, an offline writer arranges it into a ready structure.
+- Dark theme by default; side rail and two-column prompt page on wide screens.
+- Export and import of the library as a file.
+- Settings from 1.x carry over; practice history is not kept.
+
 ## 1.0.1
 
 - Web version on GitHub Pages: https://technicalteam774.github.io/bel-mokhtasar/
@@ -8,10 +25,4 @@
 
 ## 1.0.0
 
-- First release of بالمختصر.
-- Five drill types: what is missing, structure it, correct precisely, shorten it, and speak it.
-- Free practice with offline analysis of a real request, then send it to the Claude app through the share sheet.
-- Optional feedback from Claude with the person's own Anthropic API key (Haiku 5.5 or Sonnet 5.5).
-- Progress: XP and levels, day streak, five skills, last 7 days, attempt history.
-- Arabic and English interface, light and dark themes, offline fonts.
-- Unit tests, UI tests, and a GitHub Actions workflow that builds and publishes a signed APK.
+- First release of بالمختصر: a practice app with five drill types, free practice, optional Claude feedback and progress tracking.

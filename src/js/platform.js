@@ -3,7 +3,7 @@
 // On the phone the Capacitor plugins are used; in a browser (tests, preview)
 // the web equivalents, so the same views run in both.
 
-import { Capacitor, CapacitorHttp } from '@capacitor/core';
+import { Capacitor, CapacitorHttp, SystemBars, SystemBarsStyle } from '@capacitor/core';
 import { App } from '@capacitor/app';
 import { Preferences } from '@capacitor/preferences';
 import { Share } from '@capacitor/share';
@@ -114,7 +114,7 @@ export async function copyText(text) {
   }
 }
 
-// Opens Android's share sheet so the request can go straight to the Claude app.
+// Opens Android's share sheet so the prompt can go straight to the Claude app.
 // Returns 'shared', 'copied', 'cancelled' or 'failed'.
 export async function shareText(text, title = '') {
   try {
@@ -130,6 +130,13 @@ export async function shareText(text, title = '') {
     if (/cancel|abort/i.test(String((e && (e.message || e.name)) || ''))) return 'cancelled';
   }
   return (await copyText(text)) ? 'copied' : 'failed';
+}
+
+// Status and navigation bar icons: light on the dark theme, dark on the light one.
+export function setBarsStyle(theme) {
+  if (!isNative()) return;
+  const style = theme === 'dark' ? SystemBarsStyle.Dark : theme === 'light' ? SystemBarsStyle.Light : SystemBarsStyle.Default;
+  SystemBars.setStyle({ style }).catch(() => {});
 }
 
 export function onBackButton(handler) {

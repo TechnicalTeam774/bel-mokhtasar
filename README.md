@@ -1,17 +1,20 @@
 # بالمختصر
 
-تطبيق أندرويد بيدرّبك تطلب من الذكاء الاصطناعي، وخصوصًا Claude، بوضوح واختصار: تقول الهدف والتفاصيل والمصدر والشكل والممنوع من أول رسالة، فتوصل للنتيجة من غير رسايل رايحة جاية.
+تكتب طلبك للذكاء الاصطناعي زي ما يجي في دماغك، والتطبيق يحوّله لبرومبت واضح ومقسّم (الهدف، السياق، الدور، المطلوب، القيود، شكل الرد) تبعته لـClaude أو أي AI.
 
 <p align="center"><img src="docs/icon-preview.png" width="120" alt="أيقونة بالمختصر"></p>
 
 ## فيه إيه
 
-- **5 أنواع تمارين:** «إيه الناقص؟»، «رتّبها»، «صحّح صح»، «اختصر»، و«اتكلم» بالصوت.
-- **طلب حقيقي:** تكتب أو تقول طلبك، يتحلّل من غير نت، وبعدها تبعته لتطبيق Claude بدوسة.
-- **رأي Claude (اختياري):** لو حطيت مفتاح Anthropic API في الإعدادات، Claude نفسه يقيّم طلبك ويكتبلك نسخة أوضح.
-- **تقدّم:** نقط ومستويات، أيام ورا بعض، 5 مهارات، وآخر 7 أيام.
-- **عربي وإنجليزي:** الواجهة والتمارين باللغتين، من اليمين للشمال ومن الشمال لليمين.
-- **خصوصية:** مفيش حسابات ولا قواعد بيانات أونلاين. كل حاجة على موبايلك.
+- **من كلام مكلفت لبرومبت محترف:** تكتب أو تتكلم، تختار النوع (كود، كتابة، بحث، تخطيط، مساعد، صورة، فيديو، أتمتة) أو تسيبه «تلقائي».
+- **أسئلة توضيحية:** بعد أول نسخة بيسألك 3 أسئلة بإجابات جاهزة، ولما تجاوب البرومبت يتكتب من جديد.
+- **عدّل بجملة:** سطر تحت تكتب فيه «خليه أقصر» أو أي تعديل، أو تعدّل بإيدك. كل تعديل نسخة جديدة وتقدر ترجع لأي نسخة.
+- **الخطوة الجاية:** فكرتين للبرومبت اللي بعده، وبرومبت متابعة تبعته بعد ما الـAI يرد.
+- **قالب:** برومبت فيه متغيرات `{{زي كده}}` تملاها كل مرة وتنسخه.
+- **مكتبة وذاكرة:** كل برومبتاتك محفوظة بالبحث والفلترة، وتعليمات ثابتة بتتطبق على أي برومبت جديد.
+- **برومبتات جاهزة:** في المالية والتسويات والإيميلات والكود والتخطيط والبحث والشغل والصور.
+- **Claude يكتب:** لو حطيت مفتاح Anthropic API في الإعدادات، Claude (Haiku أو Sonnet أو Opus) هو اللي بيكتب البرومبت. من غير مفتاح التطبيق بيرتّب طلبك في قالب جاهز ومن غير نت.
+- **خصوصية:** مفيش حسابات ولا سيرفرات. كل حاجة على جهازك، والطلبات بتروح لـAnthropic مباشرة.
 
 ## التثبيت
 
@@ -19,13 +22,13 @@
 2. نزّل ملف `bel-mokhtasar-X.Y.Z.apk` من **Assets**.
 3. افتحه، واسمح بتثبيت التطبيقات من المصدر ده لو الموبايل طلب.
 
-التحديثات بتتثبت فوق القديم، وتقدّمك بيفضل زي ما هو.
+التحديثات بتتثبت فوق القديم.
 
 ### نسخة الويب
 
-افتح **https://technicalteam774.github.io/bel-mokhtasar/** من أي متصفح. من قايمة المتصفح اختار «إضافة إلى الشاشة الرئيسية» عشان يفتح زي التطبيق، وبعد أول مرة بيفتح من غير نت.
+افتح **https://technicalteam774.github.io/bel-mokhtasar/** من أي متصفح. من قايمة المتصفح اختار «إضافة إلى الشاشة الرئيسية» عشان يفتح زي التطبيق، وبعد أول مرة بيفتح من غير نت. على الكمبيوتر الشاشة بتتقسم: الأسئلة والنسخ على جنب، والبرومبت في النص.
 
-الفرق عن نسخة أندرويد: تقدّمك بيتحفظ في المتصفح ده بس، والتعرّف على الصوت شغال في Chrome. ولو حطيت مفتاح API، بيتحفظ في المتصفح، والطلب بيروح لـAnthropic من المتصفح مباشرة.
+الفرق عن نسخة أندرويد: المكتبة بتتحفظ في المتصفح ده بس (تقدر تصدّرها وتستوردها من الإعدادات)، والمايك شغال في Chrome، ولو حطيت مفتاح API بيتحفظ في المتصفح.
 
 ## التقنية
 
@@ -36,8 +39,9 @@
 | الواجهة | HTML و CSS و JavaScript (ES modules) من غير إطار |
 | التجميع | esbuild |
 | أندرويد | Capacitor 8، و`@capacitor/app` و`share` و`preferences`، و`@capgo/capacitor-speech-recognition` |
+| كتابة البرومبت | Anthropic Messages API بمفتاح المستخدم، أو كاتب من غير نت |
 | الاختبارات | `node:test` للوحدات، و Playwright للواجهة |
-| نسخة الويب | GitHub Pages، مع manifest و service worker عشان تتضاف على الشاشة الرئيسية وتفتح من غير نت |
+| نسخة الويب | GitHub Pages، مع manifest و service worker |
 | البناء والنشر | `.github/workflows/build.yml` |
 
 ## هيكل المشروع
@@ -45,14 +49,20 @@
 ```
 src/
   index.html            الصفحة
-  styles/app.css        التصميم (فاتح وغامق)
+  styles/app.css        التصميم (غامق وفاتح، موبايل وشاشة عريضة)
   js/
     main.js             التشغيل، التنقل، زرار الرجوع، الأخطاء العامة
     router.js           التنقل بين الشاشات
-    scoring.js          تحليل الطلب من غير نت (دوال نقية)
-    exercises.js        بنك التمارين والقوالب
-    store.js            الإعدادات والتقدّم
-    claude.js           رأي Claude عن طريق Messages API
+    engine/
+      types.js          أنواع البرومبت ومحتوى الكاتب اللي من غير نت
+      offline.js        الكاتب اللي من غير نت (دوال نقية)
+      prompts.js        التعليمات اللي بتروح لـClaude وقراءة رده
+      index.js          بيختار Claude أو من غير نت
+    actions.js          إنشاء البرومبت وتعديله كشغلانات في الخلفية
+    store.js            الإعدادات والمكتبة والذاكرة
+    claude.js           الاتصال بـ Messages API
+    markdown.js         عرض البرومبت بأمان
+    discover.js         البرومبتات الجاهزة
     speech.js           تحويل الكلام لنص
     platform.js         الفرق بين الموبايل والمتصفح
     i18n.js             نصوص الواجهة بالعربي والإنجليزي
@@ -89,6 +99,6 @@ npm run test:ui          # اختبارات الواجهة (Playwright)
 
 ## English
 
-**Bel Mokhtasar** ("in short") is an Android app that trains you to ask AI assistants, Claude in particular, for things clearly and briefly. Five drill types, a free practice mode with offline analysis, optional feedback from Claude with your own Anthropic API key, and progress tracking. Arabic and English UI, no accounts, all data on the device.
+**Bel Mokhtasar** ("in short") turns a rough request into a clear, structured prompt for Claude or any AI. Pick a type or let it choose, answer three clarifying questions, change the prompt in a sentence or by hand, go back to any version, make reusable templates, keep a library and standing "memory" instructions, and start from ready-made prompts. With your own Anthropic API key Claude writes the prompt; without one, an offline writer arranges it. Arabic and English UI, dark by default, no accounts, all data on the device.
 
 Built with plain JavaScript inside Capacitor 8, tested with `node:test` and Playwright, built into a signed APK by GitHub Actions on every push to `main`, and published as an installable web app at https://technicalteam774.github.io/bel-mokhtasar/. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/TESTING.md](docs/TESTING.md) and [docs/RELEASING.md](docs/RELEASING.md).
