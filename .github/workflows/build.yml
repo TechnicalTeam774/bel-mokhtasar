@@ -72,12 +72,12 @@ jobs:
       - run: npm ci
       - name: Build the web version
         run: npm run build
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: www
       - name: Publish on GitHub Pages
         id: deploy
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
 
   android:
     name: Signed APK (Releases)
@@ -135,6 +135,17 @@ jobs:
           node scripts/patch-android.mjs
           npx cap sync android
 
+      # Fewer downloads from Maven Central, which sometimes answers busy runners with 429.
+      - name: Reuse downloaded Gradle files
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('package-lock.json', 'android/variables.gradle', 'android/build.gradle', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
       - name: Unpack the signing key
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
@@ -156,7 +167,18 @@ jobs:
           BM_VERSION: ${{ steps.ver.outputs.v }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon --stacktrace
+          # Gradle retries each download with growing pauses; the loop covers a
+          # repository that stays busy for longer (HTTP 429 or a dropped connection).
+          for attempt in 1 2 3; do
+            if ./gradlew assembleRelease --no-daemon --stacktrace \
+                -Dorg.gradle.internal.repository.max.retries=6 \
+                -Dorg.gradle.internal.repository.initial.backoff=2000; then
+              break
+            fi
+            if [ "$attempt" = 3 ]; then exit 1; fi
+            echo "::warning title=Gradle retry::Build attempt $attempt failed, trying again in 90 seconds."
+            sleep 90
+          done
           cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/bel-mokhtasar-${{ steps.ver.outputs.v }}.apk"
 
       # The APK must verify and carry our key, or the phone would refuse to update over it.
