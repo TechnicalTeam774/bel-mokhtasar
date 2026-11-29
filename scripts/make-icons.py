@@ -59,7 +59,20 @@ def main():
     preview = Image.new("RGBA", (432, 432), TEAL)
     preview.alpha_composite(bubble(432))
     preview.save(OUT.parent / "docs" / "icon-preview.png")
-    print("icons written to", OUT)
+
+    # Web version: home-screen and browser icons.
+    web = OUT.parent / "web" / "icons"
+    web.mkdir(parents=True, exist_ok=True)
+    legacy(192).save(web / "icon-192.png")
+    legacy(512).save(web / "icon-512.png")
+    maskable = Image.new("RGBA", (512, 512), TEAL)
+    maskable.alpha_composite(bubble(512, scale=0.9))
+    maskable.save(web / "icon-maskable-512.png")
+    touch = Image.new("RGBA", (180, 180), TEAL)
+    touch.alpha_composite(bubble(180, scale=1.2))
+    touch.convert("RGB").save(web / "apple-touch-icon.png")
+    legacy(32).save(web / "favicon-32.png")
+    print("icons written to", OUT, "and", web)
 
 
 if __name__ == "__main__":

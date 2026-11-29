@@ -21,6 +21,12 @@
 
 التحديثات بتتثبت فوق القديم، وتقدّمك بيفضل زي ما هو.
 
+### نسخة الويب
+
+افتح **https://technicalteam774.github.io/bel-mokhtasar/** من أي متصفح. من قايمة المتصفح اختار «إضافة إلى الشاشة الرئيسية» عشان يفتح زي التطبيق، وبعد أول مرة بيفتح من غير نت.
+
+الفرق عن نسخة أندرويد: تقدّمك بيتحفظ في المتصفح ده بس، والتعرّف على الصوت شغال في Chrome. ولو حطيت مفتاح API، بيتحفظ في المتصفح، والطلب بيروح لـAnthropic من المتصفح مباشرة.
+
 ## التقنية
 
 نفس طريقة لمّة وميزان وميعاد: صفحة ويب بـ JavaScript عادي جوه **Capacitor 8**، والـAPK بيتبني على GitHub Actions.
@@ -31,6 +37,7 @@
 | التجميع | esbuild |
 | أندرويد | Capacitor 8، و`@capacitor/app` و`share` و`preferences`، و`@capgo/capacitor-speech-recognition` |
 | الاختبارات | `node:test` للوحدات، و Playwright للواجهة |
+| نسخة الويب | GitHub Pages، مع manifest و service worker عشان تتضاف على الشاشة الرئيسية وتفتح من غير نت |
 | البناء والنشر | `.github/workflows/build.yml` |
 
 ## هيكل المشروع
@@ -74,7 +81,7 @@ npm run test:ui          # اختبارات الواجهة (Playwright)
 
 1. غيّر رقم النسخة والملاحظات في `version.json`.
 2. ارفع على `main`.
-3. الـworkflow بيشغّل الاختبارات، ولو نجحت بيبني الـAPK ويحطه في Releases.
+3. الـworkflow بيشغّل الاختبارات، ولو نجحت بيحدّث نسخة الويب، ويبني الـAPK ويحطه في Releases.
 
 التفاصيل في [docs/RELEASING.md](docs/RELEASING.md).
 
@@ -84,4 +91,4 @@ npm run test:ui          # اختبارات الواجهة (Playwright)
 
 **Bel Mokhtasar** ("in short") is an Android app that trains you to ask AI assistants, Claude in particular, for things clearly and briefly. Five drill types, a free practice mode with offline analysis, optional feedback from Claude with your own Anthropic API key, and progress tracking. Arabic and English UI, no accounts, all data on the device.
 
-Built with plain JavaScript inside Capacitor 8, tested with `node:test` and Playwright, and built into a signed APK by GitHub Actions on every push to `main`. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/TESTING.md](docs/TESTING.md) and [docs/RELEASING.md](docs/RELEASING.md).
+Built with plain JavaScript inside Capacitor 8, tested with `node:test` and Playwright, built into a signed APK by GitHub Actions on every push to `main`, and published as an installable web app at https://technicalteam774.github.io/bel-mokhtasar/. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/TESTING.md](docs/TESTING.md) and [docs/RELEASING.md](docs/RELEASING.md).

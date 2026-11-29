@@ -1,6 +1,6 @@
 # بالمختصر: runs the unit and UI tests on every push and pull request.
-# On main, once the tests pass, it builds a signed Android APK and publishes it
-# in Releases under the version in version.json. Pushing the same version again
+# On main, once the tests pass, it publishes the web version on GitHub Pages
+# and builds a signed Android APK for Releases under the version in version.json. Pushing the same version again
 # replaces the APK in that release; its versionCode still goes up, so the phone
 # installs it over the old one.
 #
@@ -49,6 +49,35 @@ jobs:
             playwright-report/
             test-results/
           retention-days: 7
+
+  pages:
+    name: Web version (GitHub Pages)
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build the web version
+        run: npm run build
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: www
+      - name: Publish on GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@v4
 
   android:
     name: Signed APK (Releases)

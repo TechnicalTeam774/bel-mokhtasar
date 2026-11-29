@@ -14,6 +14,7 @@ export default defineConfig({
     viewport: { width: 390, height: 844 },
     locale: 'ar-EG',
     permissions: ['clipboard-read', 'clipboard-write'],
+    serviceWorkers: 'block',
     trace: 'retain-on-failure',
     launchOptions: chrome ? { executablePath: chrome, args: ['--no-sandbox'] } : {},
   },

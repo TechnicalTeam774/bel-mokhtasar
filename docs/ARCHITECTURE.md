@@ -71,6 +71,12 @@ On Android, `@capgo/capacitor-speech-recognition` with partial results and `keep
 - Storage falls back to memory if the platform storage throws.
 - Every Claude and speech failure has its own message; nothing fails silently.
 
+## Web version
+
+The same `www/` folder is published on GitHub Pages. `web/manifest.webmanifest` and the icons in `web/icons/` make it installable from the browser menu. `src/sw.js` is a cache-first service worker: `make-www.mjs` stamps it with the version and the list of every built file, so each release gets its own cache and the old one is deleted on activation. It only handles GET requests to the site's own origin; calls to the Anthropic API pass through. It is registered only on HTTPS outside the Android app, and when a new version takes over, the page reloads once.
+
+In a browser the API key sits in that browser's localStorage and the API call goes out with `anthropic-dangerous-direct-browser-access: true`. An organisation that blocks browser calls gets the `cors` message.
+
 ## Android build
 
 `npx cap add android` generates the project in CI, then `scripts/patch-android.mjs` sets the name, icons, splash screen, keyboard resize, recognizer visibility, version and release signing. It stops the build with a clear message if Capacitor's template changes so much that an edit no longer applies.

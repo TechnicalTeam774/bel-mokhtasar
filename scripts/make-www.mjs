@@ -37,6 +37,9 @@ fs.writeFileSync(`${OUT}/app.css`, `${fontCss}\n${fs.readFileSync('src/styles/ap
 
 fs.copyFileSync('src/index.html', `${OUT}/index.html`);
 
+// Web version: manifest and home-screen icons (harmless inside the Android app).
+fs.cpSync('web', OUT, { recursive: true });
+
 await build({
   entryPoints: ['src/js/main.js'],
   bundle: true,
@@ -49,7 +52,25 @@ await build({
   logLevel: 'warning',
 });
 
-for (const f of ['index.html', 'app.js', 'app.css']) {
+// The service worker caches every file of this build under a cache named after the version.
+const files = [];
+(function walk(dir) {
+  for (const d of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, d.name);
+    if (d.isDirectory()) walk(full);
+    else files.push(path.relative(OUT, full).split(path.sep).join('/'));
+  }
+})(OUT);
+const sw = fs.readFileSync('src/sw.js', 'utf8')
+  .replace("'__APP_VERSION__'", JSON.stringify(version))
+  .replace('__APP_FILES__', JSON.stringify(files.sort()));
+if (sw.includes('__APP_')) {
+  console.error('sw.js placeholders were not filled');
+  process.exit(1);
+}
+fs.writeFileSync(`${OUT}/sw.js`, sw);
+
+for (const f of ['index.html', 'app.js', 'app.css', 'sw.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png']) {
   if (!fs.existsSync(path.join(OUT, f)) || fs.statSync(path.join(OUT, f)).size === 0) {
     console.error(`www/${f} was not produced`);
     process.exit(1);

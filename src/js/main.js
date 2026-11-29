@@ -122,7 +122,23 @@ async function boot() {
   if (store.settings.onboarded) ctx.nav.go('home');
   else ctx.nav.replace('onboarding');
 
+  registerServiceWorker();
   window.__bm = { ctx };
+}
+
+// Web version only: lets the site open offline and be added to the home screen.
+// After an update, the page reloads once so it runs the new files.
+function registerServiceWorker() {
+  if (isNative() || !('serviceWorker' in navigator) || window.location.protocol !== 'https:') return;
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController && !reloaded) {
+      reloaded = true;
+      window.location.reload();
+    }
+  });
+  navigator.serviceWorker.register('sw.js').catch((e) => logError('service worker', e));
 }
 
 window.addEventListener('error', (e) => logError('error', e.error || e.message));

@@ -1,7 +1,10 @@
 // End-to-end checks of the built app in a phone-sized Chromium window.
 // The Anthropic API and the speech recognizer are replaced with fakes,
 // so these tests never touch the network or a microphone.
+import fs from 'node:fs';
 import { test, expect } from '@playwright/test';
+
+const { version } = JSON.parse(fs.readFileSync('version.json', 'utf8'));
 
 const API = 'https://api.anthropic.com/v1/messages';
 
@@ -32,6 +35,19 @@ test('first run shows onboarding, then an Arabic right-to-left home', async ({ p
   await expect(page.locator('#top-back')).toBeHidden();
   await page.reload();
   await expect(page.locator('.hero')).toBeVisible();
+});
+
+test('the web version links a valid manifest', async ({ page, request }) => {
+  await page.goto('/');
+  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', 'manifest.webmanifest');
+  const res = await request.get('/manifest.webmanifest');
+  expect(res.ok()).toBeTruthy();
+  const m = await res.json();
+  expect(m.name).toBe('بالمختصر');
+  const icon = await request.get(`/${m.icons[0].src}`);
+  expect(icon.ok()).toBeTruthy();
+  const sw = await request.get('/sw.js');
+  expect(await sw.text()).toContain(JSON.stringify(version));
 });
 
 test('nothing is wider than a small phone', async ({ page }) => {

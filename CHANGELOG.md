@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.1
+
+- Web version on GitHub Pages: https://technicalteam774.github.io/bel-mokhtasar/
+- Installable from the browser menu, with a service worker so it opens offline after the first visit.
+- CI checks that the APK is signed with the app's own key.
+
 ## 1.0.0
 
 - First release of بالمختصر.
