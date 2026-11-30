@@ -66,16 +66,11 @@ edit(path.join(RES, 'values', 'strings.xml'), `>${NAME}</string>`, (s) => s
   .replace(/<string name="app_name">[^<]*<\/string>/, `<string name="app_name">${NAME}</string>`)
   .replace(/<string name="title_activity_main">[^<]*<\/string>/, `<string name="title_activity_main">${NAME}</string>`));
 
-// 5) The keyboard must not cover the answer box, and Android 11+ only lets the
-//    app see the speech recognizer if it is declared here.
+// 5) The keyboard must not cover anything typed in the app.
 const manifest = path.join(APP, 'src/main/AndroidManifest.xml');
 edit(manifest, 'windowSoftInputMode', (s) => s.replace(
   'android:launchMode="singleTask"',
   'android:launchMode="singleTask"\n            android:windowSoftInputMode="adjustResize"',
-));
-edit(manifest, 'android.speech.RecognitionService', (s) => s.replace(
-  '<!-- Permissions -->',
-  '<queries>\n        <intent>\n            <action android:name="android.speech.RecognitionService" />\n        </intent>\n    </queries>\n\n    <!-- Permissions -->',
 ));
 
 // 6) Version from version.json (via BM_VERSION) and the run number, plus release signing.

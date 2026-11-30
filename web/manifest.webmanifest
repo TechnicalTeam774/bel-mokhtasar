@@ -1,19 +1,32 @@
 {
   "name": "بالمختصر",
   "short_name": "بالمختصر",
-  "description": "حوّل طلبك المكلفت لبرومبت واضح ومحترف لـClaude أو أي ذكاء اصطناعي",
+  "description": "يفتح «بالمختصر» جوه Claude: اكتب طلبك وClaude يحوّله لبرومبت قصير ودقيق",
   "lang": "ar",
   "dir": "rtl",
   "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "any",
-  "background_color": "#121212",
-  "theme_color": "#121212",
+  "orientation": "portrait",
+  "background_color": "#141312",
+  "theme_color": "#141312",
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

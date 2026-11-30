@@ -1,8 +1,8 @@
 {
   "name": "bel-mokhtasar",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "private": true,
-  "description": "بالمختصر — تدريب على التواصل الواضح مع الذكاء الاصطناعي",
+  "description": "بالمختصر — يفتح أداة كتابة البرومبتات جوه Claude",
   "type": "module",
   "scripts": {
     "build": "node scripts/make-www.mjs",
@@ -13,11 +13,8 @@
   },
   "dependencies": {
     "@capacitor/android": "8.5.3",
-    "@capacitor/app": "8.1.2",
-    "@capacitor/core": "8.5.3",
-    "@capacitor/preferences": "8.0.1",
-    "@capacitor/share": "8.0.3",
-    "@capgo/capacitor-speech-recognition": "8.6.0"
+    "@capacitor/browser": "8.0.5",
+    "@capacitor/core": "8.5.3"
   },
   "devDependencies": {
     "@capacitor/cli": "8.5.3",

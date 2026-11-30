@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.0.0
+
+The app and the web version now open «بالمختصر» inside Claude, where Claude rewrites the request into a short, precise prompt.
+
+- Tapping the app icon opens the page in a Chrome Custom Tab, which shares Chrome's Claude sign-in; the screen behind it has a button to open it again and the link to copy.
+- The 2.x offline builder, its settings and its library are gone from the app; prompts now live in the page's own library on the Claude account.
+- The app ships only the Capacitor core and browser plugins: no microphone permission any more.
+
 ## 2.0.0
 
 The app is now a prompt builder instead of a practice app.

@@ -1,27 +1,32 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#121212">
-<meta name="color-scheme" content="dark light">
-<title>بالمختصر</title>
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="app.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#141312">
+  <meta name="color-scheme" content="light dark">
+  <title>بالمختصر</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<div class="app">
-  <header class="topbar">
-    <button class="icon-btn" id="top-back" type="button" aria-label="رجوع" hidden><svg class="ic ic-back" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-    <h1 class="top-title" id="top-title">بالمختصر</h1>
-  </header>
-  <main class="view" id="view" tabindex="-1"></main>
-  <nav class="tabbar" id="tabbar" aria-label="الأقسام"></nav>
-</div>
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
-<div class="modal-root" id="modal-root"></div>
-<script src="app.js"></script>
+  <main class="launch">
+    <div class="mark" aria-hidden="true">
+      <svg width="64" height="64" viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-4.5 3.5V17H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" fill="currentColor"/><rect x="7" y="9.4" width="7" height="2.2" rx="1.1" fill="#f2a541"/></svg>
+    </div>
+    <h1>بالمختصر</h1>
+    <p class="lead">اكتب طلبك زي ما بتتكلم، وClaude يحوّله لبرومبت قصير ودقيق.</p>
+    <button class="go" id="open" type="button">افتح بالمختصر</button>
+    <p class="status" id="status" role="status"></p>
+    <div class="help">
+      <p>بيفتح جوه Claude. أول مرة سجّل دخول بحساب Claude بتاعك.</p>
+      <p>لو مفتحش، افتح اللينك ده في Chrome:<br><a id="link" href="https://claude.ai/artifact/CqusVeVU3CEVRzSfKLqykj" target="_blank" rel="noopener" dir="ltr">claude.ai/artifact/CqusVeVU3CEVRzSfKLqykj</a></p>
+      <button class="ghost" id="copy" type="button">انسخ اللينك</button>
+    </div>
+    <p class="version" id="version" dir="ltr"></p>
+  </main>
+  <script src="app.js"></script>
 </body>
 </html>

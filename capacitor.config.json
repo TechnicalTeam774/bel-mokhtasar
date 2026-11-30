@@ -3,13 +3,13 @@
   "appName": "بالمختصر",
   "webDir": "www",
   "android": {
-    "backgroundColor": "#121212"
+    "backgroundColor": "#141312"
   },
   "plugins": {
     "SystemBars": {
       "insetsHandling": "css",
       "initialViewportFitValueHint": "cover",
-      "style": "DARK"
+      "style": "DEFAULT"
     },
     "CapacitorHttp": {
       "enabled": false
