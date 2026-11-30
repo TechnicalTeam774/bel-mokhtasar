@@ -1,6 +1,6 @@
 // Runs after `npx cap add android`: app name, icons, splash screen, keyboard
-// resize, minimum Android version, version number and release signing from the
-// GitHub secrets.
+// resize, version number, release signing from the GitHub secrets, minimum
+// Android version and unused permissions.
 // Safe to run twice. Stops the build with a clear message if Capacitor's
 // template changed so much that an edit no longer applies.
 import fs from 'node:fs';
@@ -113,5 +113,18 @@ if (!minSdk) {
 if (Number(minSdk[1]) < MIN_SDK) {
   fs.writeFileSync(vars, varsText.replace(minSdk[0], `minSdkVersion = ${MIN_SDK}`));
 }
+
+// 8) The in-app browser's library declares camera and location for pages that
+//    ask for them. بالمختصر needs neither, so they are removed at the manifest
+//    merge. Its microphone permission stays: Android asks for it only if the
+//    mic inside the page is tapped.
+const UNUSED = ['CAMERA', 'ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION'];
+edit(manifest, 'tools:node="remove"', (s) => {
+  const withTools = s.includes('xmlns:tools=')
+    ? s
+    : s.replace('<manifest ', '<manifest xmlns:tools="http://schemas.android.com/tools" ');
+  const lines = UNUSED.map((p) => `<uses-permission android:name="android.permission.${p}" tools:node="remove" />`);
+  return withTools.replace('<application', `${lines.join('\n    ')}\n\n    <application`);
+});
 
 console.log('android project patched');

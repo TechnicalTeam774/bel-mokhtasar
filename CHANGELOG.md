@@ -10,6 +10,7 @@
 - «افتحه في Chrome بدل كده» opens the same page in Chrome, with Chrome's sign-in.
 - The app opens the page by itself only after the first time, so the sign-in steps are seen first.
 - The app now needs Android 8.0 or newer (the in-app browser plugin's minimum).
+- Permissions: internet, and the microphone (asked only if the page's mic is tapped). The browser library's camera and location permissions are removed.
 
 ## 3.0.0
 

@@ -13,7 +13,7 @@ test('the fallback link in the page is the same link', () => {
   assert.ok(html.includes(`>${TOOL_URL.replace('https://', '')}</a>`));
 });
 
-test('the app ships only the plugins it uses (no microphone permission)', () => {
+test('the app ships only the plugins it uses (no speech plugin)', () => {
   const { dependencies } = JSON.parse(fs.readFileSync('package.json', 'utf8'));
   assert.deepEqual(Object.keys(dependencies).sort(), ['@capacitor/android', '@capacitor/core', '@capacitor/inappbrowser']);
   assert.doesNotMatch(fs.readFileSync('scripts/patch-android.mjs', 'utf8'), /RecognitionService|RECORD_AUDIO/);
@@ -45,4 +45,10 @@ test('the Android build raises the minimum version the in-app browser needs', ()
   const script = fs.readFileSync('scripts/patch-android.mjs', 'utf8');
   const raised = Number(script.match(/const MIN_SDK = (\d+)/)[1]);
   assert.ok(raised >= needed, `patch-android sets ${raised}, the plugin needs ${needed}`);
+});
+
+test('the Android build removes the camera and location permissions the browser library declares', () => {
+  const script = fs.readFileSync('scripts/patch-android.mjs', 'utf8');
+  for (const p of ['CAMERA', 'ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION']) assert.match(script, new RegExp(`'${p}'`));
+  assert.match(script, /tools:node="remove"/);
 });
