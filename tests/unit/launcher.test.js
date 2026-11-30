@@ -38,3 +38,11 @@ test('the in-app view uses the sign-in steps that work inside an app', () => {
   assert.match(js, /clearSessionCache: false/);
   assert.match(js, /AndroidViewStyle\.FULL_SCREEN/);
 });
+
+test('the Android build raises the minimum version the in-app browser needs', () => {
+  const plugin = fs.readFileSync('node_modules/@capacitor/inappbrowser/README.md', 'utf8');
+  const needed = Number(plugin.match(/minSdkVersion = (\d+)/)[1]);
+  const script = fs.readFileSync('scripts/patch-android.mjs', 'utf8');
+  const raised = Number(script.match(/const MIN_SDK = (\d+)/)[1]);
+  assert.ok(raised >= needed, `patch-android sets ${raised}, the plugin needs ${needed}`);
+});

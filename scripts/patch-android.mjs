@@ -1,5 +1,6 @@
-// Runs after `npx cap add android`: app name, icons, splash screen, microphone
-// visibility, version number and release signing from the GitHub secrets.
+// Runs after `npx cap add android`: app name, icons, splash screen, keyboard
+// resize, minimum Android version, version number and release signing from the
+// GitHub secrets.
 // Safe to run twice. Stops the build with a clear message if Capacitor's
 // template changed so much that an edit no longer applies.
 import fs from 'node:fs';
@@ -97,5 +98,20 @@ edit(path.join(APP, 'build.gradle'), 'BM_KEYSTORE', (s) => s
         release {
             signingConfig signingConfigs.release`,
   ));
+
+
+// 7) The in-app browser plugin needs Android 8.0 (API 26) or newer; Capacitor's
+//    template says 24, and the build stops at the manifest merge without this.
+const MIN_SDK = 26;
+const vars = 'android/variables.gradle';
+const varsText = fs.readFileSync(vars, 'utf8');
+const minSdk = varsText.match(/minSdkVersion\s*=\s*(\d+)/);
+if (!minSdk) {
+  console.error(`patch-android: minSdkVersion not found in ${vars}. Capacitor's Android template probably changed.`);
+  process.exit(1);
+}
+if (Number(minSdk[1]) < MIN_SDK) {
+  fs.writeFileSync(vars, varsText.replace(minSdk[0], `minSdkVersion = ${MIN_SDK}`));
+}
 
 console.log('android project patched');

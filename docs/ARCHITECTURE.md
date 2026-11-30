@@ -18,4 +18,4 @@ The prompt builder is a page inside Claude (`src/js/config.js` holds its link). 
 
 ## Android build
 
-`npx cap add android` generates the project in CI, then `scripts/patch-android.mjs` sets the name, icons, splash screen, version and release signing, and stops the build with a clear message if Capacitor's template changes so much that an edit no longer applies. The app asks for no permissions beyond internet access.
+`npx cap add android` generates the project in CI, then `scripts/patch-android.mjs` sets the name, icons, splash screen, minimum Android version (8.0, API 26, which the in-app browser plugin needs), version and release signing, and stops the build with a clear message if Capacitor's template changes so much that an edit no longer applies. The app asks for no permissions beyond internet access.

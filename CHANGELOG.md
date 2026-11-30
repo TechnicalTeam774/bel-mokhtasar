@@ -9,6 +9,7 @@
 - The sign-in is kept between opens (the plugin's cookie clearing is switched off).
 - «افتحه في Chrome بدل كده» opens the same page in Chrome, with Chrome's sign-in.
 - The app opens the page by itself only after the first time, so the sign-in steps are seen first.
+- The app now needs Android 8.0 or newer (the in-app browser plugin's minimum).
 
 ## 3.0.0
 
