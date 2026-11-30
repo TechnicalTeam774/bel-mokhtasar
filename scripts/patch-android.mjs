@@ -114,11 +114,11 @@ if (Number(minSdk[1]) < MIN_SDK) {
   fs.writeFileSync(vars, varsText.replace(minSdk[0], `minSdkVersion = ${MIN_SDK}`));
 }
 
-// 8) The in-app browser's library declares camera and location for pages that
-//    ask for them. بالمختصر needs neither, so they are removed at the manifest
-//    merge. Its microphone permission stays: Android asks for it only if the
-//    mic inside the page is tapped.
-const UNUSED = ['CAMERA', 'ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION'];
+// 8) The in-app browser library declares camera, location and microphone for
+//    pages shown in its embedded WebView. بالمختصر opens a browser tab instead,
+//    which asks for its own permissions, so all of them are removed at the
+//    manifest merge and the app keeps internet access only.
+const UNUSED = ['CAMERA', 'ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION', 'RECORD_AUDIO', 'MODIFY_AUDIO_SETTINGS'];
 edit(manifest, 'tools:node="remove"', (s) => {
   const withTools = s.includes('xmlns:tools=')
     ? s

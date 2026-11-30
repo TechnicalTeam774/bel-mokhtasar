@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.2.0
+
+The page opens in a browser tab inside the app again: in 3.1.0's embedded view, Claude's page stayed blank after signing in.
+
+- On launch the app opens «بالمختصر» in a full-screen browser tab (a Custom Tab of the phone's default browser, usually Chrome) inside the app: the page title in the bar, the bar hides while scrolling, and back returns to the app's screen.
+- The tab uses the browser's Claude sign-in, so Google sign-in works.
+- The embedded view, its email sign-in steps and the «افتحه في Chrome بدل كده» button are gone.
+- The app asks for internet access only; the browser library's camera, location and microphone permissions are removed.
+
 ## 3.1.0
 
 «بالمختصر» now opens inside the app instead of Chrome.

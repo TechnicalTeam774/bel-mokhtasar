@@ -18,8 +18,7 @@ test('the launcher explains itself and links the tool', async ({ page }) => {
 test('the phone-only parts stay hidden on the web', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('body')).toHaveClass(/web/);
-  await expect(page.locator('#steps')).toBeHidden();
-  await expect(page.locator('#chrome')).toBeHidden();
+  await expect(page.locator('.only-native')).toBeHidden();
 });
 
 test('the button opens the tool inside Claude', async ({ page }) => {

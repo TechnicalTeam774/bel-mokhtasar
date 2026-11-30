@@ -4,12 +4,10 @@
 
 The prompt builder is a page inside Claude (`src/js/config.js` holds its link). Claude writes the prompts there, and its library lives on the owner's Claude account. This repository builds the two ways to reach it:
 
-- **Android app:** one screen (`src/index.html`, `src/js/main.js`) wrapped by Capacitor 8. It opens the page inside the app with `@capacitor/inappbrowser` (`openInWebView`): a full-screen WebView with a «رجوع» bar, run by the plugin in its own process with its own cookie store.
-  - Sign-in there is by email. Google blocks its sign-in inside embedded WebViews, so the screen lists the steps: «Continue with email», open the link from the email, and type the code it shows back in the app (Claude gives a code when the link is opened in another browser).
-  - The plugin's defaults clear cookies on every open; `clearCache` and `clearSessionCache` are set to `false` so the sign-in is kept, and the plugin flushes cookies after each page load.
-  - The hardware back button goes back inside the page, then closes the view.
-  - A second button, «افتحه في Chrome بدل كده», opens the same page in a full-screen Chrome Custom Tab (`openInSystemBrowser`), which shares Chrome's sign-in, Google included.
-  - After the first open, the app opens the page by itself on every launch.
+- **Android app:** one screen (`src/index.html`, `src/js/main.js`) wrapped by Capacitor 8. On launch it opens the page in a browser tab inside the app with `@capacitor/inappbrowser` (`openInSystemBrowser`, a Custom Tab): full screen, the page title in the bar, the bar hiding while scrolling, and a slide in and out. The tab runs in the app's own task, so closing it (or the back button) shows the screen again, with a button to reopen and the link to copy.
+  - The tab is the phone's default browser engine (usually Chrome), with that browser's Claude sign-in; Google sign-in works there.
+  - The plugin opens the tab only through a bound Custom Tabs session, so the intent names the browser's package and is never handed to another app that claims claude.ai links.
+  - 3.1.0 used the plugin's embedded WebView (`openInWebView`) instead. Claude's artifact page stayed blank in it after signing in (and Google sign-in is blocked in embedded WebViews), so 3.2.0 went back to a browser tab.
 - **Web version:** the same screen on GitHub Pages; the button goes to the page in the same tab.
 
 ## Web version
@@ -18,4 +16,4 @@ The prompt builder is a page inside Claude (`src/js/config.js` holds its link). 
 
 ## Android build
 
-`npx cap add android` generates the project in CI, then `scripts/patch-android.mjs` sets the name, icons, splash screen, minimum Android version (8.0, API 26, which the in-app browser plugin needs), version and release signing, and stops the build with a clear message if Capacitor's template changes so much that an edit no longer applies. The app uses internet access, plus the microphone permission that the in-app browser library declares; Android asks for the microphone only if the mic inside the page is tapped. The library's camera and location permissions are removed at the manifest merge.
+`npx cap add android` generates the project in CI, then `scripts/patch-android.mjs` sets the name, icons, splash screen, minimum Android version (8.0, API 26, which the in-app browser plugin needs), version and release signing, and stops the build with a clear message if Capacitor's template changes so much that an edit no longer applies. The app asks for internet access only: the in-app browser library's camera, location and microphone permissions (for pages in its embedded WebView, which the app does not use) are removed at the manifest merge.

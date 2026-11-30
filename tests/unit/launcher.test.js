@@ -16,7 +16,7 @@ test('the fallback link in the page is the same link', () => {
 test('the app ships only the plugins it uses (no speech plugin)', () => {
   const { dependencies } = JSON.parse(fs.readFileSync('package.json', 'utf8'));
   assert.deepEqual(Object.keys(dependencies).sort(), ['@capacitor/android', '@capacitor/core', '@capacitor/inappbrowser']);
-  assert.doesNotMatch(fs.readFileSync('scripts/patch-android.mjs', 'utf8'), /RecognitionService|RECORD_AUDIO/);
+  assert.doesNotMatch(fs.readFileSync('scripts/patch-android.mjs', 'utf8'), /RecognitionService/);
 });
 
 test('package.json and version.json agree', () => {
@@ -26,17 +26,14 @@ test('package.json and version.json agree', () => {
   assert.ok(Array.isArray(v.notes) && v.notes.length > 0);
 });
 
-test('the in-app view uses the sign-in steps that work inside an app', () => {
-  const html = fs.readFileSync('src/index.html', 'utf8');
-  assert.match(html, /Continue with email/);
+test('the phone opens the tool in a full-screen browser tab, not an embedded WebView', () => {
   const js = fs.readFileSync('src/js/main.js', 'utf8');
-  assert.match(js, /openInWebView/);
-  assert.match(js, /openInSystemBrowser/);
-  assert.match(js, /hardwareBack: true/);
-  // the sign-in must survive closing the view
-  assert.match(js, /clearCache: false/);
-  assert.match(js, /clearSessionCache: false/);
-  assert.match(js, /AndroidViewStyle\.FULL_SCREEN/);
+  // 3.1.0's embedded WebView showed a blank page after signing in to Claude
+  assert.doesNotMatch(js, /openInWebView\(/);
+  assert.match(js, /openInSystemBrowser\(/);
+  assert.match(js, /viewStyle: AndroidViewStyle\.FULL_SCREEN/);
+  assert.match(js, /showTitle: true/);
+  assert.match(js, /hideToolbarOnScroll: true/);
 });
 
 test('the Android build raises the minimum version the in-app browser needs', () => {
@@ -47,8 +44,10 @@ test('the Android build raises the minimum version the in-app browser needs', ()
   assert.ok(raised >= needed, `patch-android sets ${raised}, the plugin needs ${needed}`);
 });
 
-test('the Android build removes the camera and location permissions the browser library declares', () => {
+test('the Android build removes every permission the browser library declares (internet only)', () => {
   const script = fs.readFileSync('scripts/patch-android.mjs', 'utf8');
-  for (const p of ['CAMERA', 'ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION']) assert.match(script, new RegExp(`'${p}'`));
+  // what io.ionic.libs:ioninappbrowser-android declares, as seen in the 3.1.0 APK
+  const declared = ['CAMERA', 'ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION', 'RECORD_AUDIO', 'MODIFY_AUDIO_SETTINGS'];
+  for (const p of declared) assert.match(script, new RegExp(`'${p}'`), `${p} is not removed`);
   assert.match(script, /tools:node="remove"/);
 });

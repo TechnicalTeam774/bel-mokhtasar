@@ -8,8 +8,7 @@
 
 الأداة نفسها صفحة جوه Claude: https://claude.ai/artifact/CqusVeVU3CEVRzSfKLqykj (خاصة بصاحبها). التطبيق ونسخة الويب بيفتحوها:
 
-- **على الموبايل:** التطبيق بيفتح الصفحة جوه التطبيق نفسه. أول مرة سجّل دخول بـ «Continue with email»: افتح اللينك اللي في الإيميل، هيظهرلك كود، اكتبه في التطبيق. زرار Google مش بيشتغل جوه التطبيقات.
-- **لو حبيت Chrome:** زرار «افتحه في Chrome بدل كده» بيفتحها في Chrome بتسجيل دخولك اللي هناك.
+- **على الموبايل:** التطبيق بيفتح الصفحة في تاب من Chrome جوه التطبيق نفسه، بتسجيل دخولك في Claude على Chrome (Google شغال). زرار الرجوع بيرجعك لشاشة التطبيق.
 - **على الويب:** https://technicalteam774.github.io/bel-mokhtasar/ فيها نفس الزرار.
 
 ## التثبيت
@@ -24,7 +23,7 @@
 
 | الجزء | المستخدم |
 |---|---|
-| التطبيق | شاشة واحدة بـ JavaScript جوه Capacitor 8، و`@capacitor/inappbrowser` لفتح الصفحة جوه التطبيق |
+| التطبيق | شاشة واحدة بـ JavaScript جوه Capacitor 8، و`@capacitor/inappbrowser` لفتح الصفحة في تاب جوه التطبيق |
 | الأداة | صفحة artifact جوه Claude بتستخدم Claude للكتابة ومكتبة خاصة على الحساب |
 | الاختبارات | `node:test` و Playwright |
 | البناء والنشر | `.github/workflows/build.yml`: اختبارات، نسخة الويب على GitHub Pages، وAPK موقّع في Releases |
@@ -40,4 +39,4 @@ npm run test:ui
 
 ## English
 
-**Bel Mokhtasar** ("in short") turns a rough request into a short, precise prompt for Claude. The tool is a page inside Claude (private to its owner); this repository holds the Android app and the web page that open it. On Android the page opens inside the app (an in-app WebView, signed in by email), with a button to open it in Chrome instead. Built with Capacitor 8 and published by GitHub Actions. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/TESTING.md](docs/TESTING.md) and [docs/RELEASING.md](docs/RELEASING.md).
+**Bel Mokhtasar** ("in short") turns a rough request into a short, precise prompt for Claude. The tool is a page inside Claude (private to its owner); this repository holds the Android app and the web page that open it. On Android the page opens in a browser tab inside the app (a Custom Tab), with the browser's Claude sign-in. Built with Capacitor 8 and published by GitHub Actions. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/TESTING.md](docs/TESTING.md) and [docs/RELEASING.md](docs/RELEASING.md).

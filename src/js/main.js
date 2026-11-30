@@ -1,15 +1,19 @@
-// The app opens «بالمختصر» (a page inside Claude) inside its own screen, using
-// the official in-app browser. Sign-in there must be by email: Google refuses
-// sign-in inside apps' embedded browsers. A second button opens the same page
-// in Chrome instead, where any sign-in works. The web version just links to it.
+// The app opens «بالمختصر» (a page inside Claude) in a browser tab that runs inside
+// the app: it stays the same app on the recents screen, and closing the tab comes
+// back to this screen. The tab is the phone's default browser engine (usually
+// Chrome) with that browser's Claude sign-in, so Google sign-in works there.
+//
+// 3.1.0 tried an embedded WebView instead: Claude's artifact page stayed blank in
+// it after signing in, so the page needs a real browser tab.
+//
+// The web version simply goes to the page.
 
 import { Capacitor } from '@capacitor/core';
 import {
   InAppBrowser,
-  DefaultWebViewOptions,
   DefaultSystemBrowserOptions,
-  ToolbarPosition,
   AndroidViewStyle,
+  AndroidAnimation,
 } from '@capacitor/inappbrowser';
 import { TOOL_URL } from './config.js';
 
@@ -17,26 +21,20 @@ import { TOOL_URL } from './config.js';
 const VERSION = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev';
 const native = Capacitor.isNativePlatform();
 const $ = (s) => document.querySelector(s);
-const SEEN = 'bm.seen';
 
-// The plugin's defaults wipe cookies on every open, which would mean signing in
-// to Claude every time. Both are switched off so the sign-in is kept.
-const VIEW_OPTIONS = {
-  ...DefaultWebViewOptions,
-  clearCache: false,
-  clearSessionCache: false,
-  showURL: false,
-  showToolbar: true,
-  closeButtonText: 'رجوع',
-  toolbarPosition: ToolbarPosition.TOP,
-  showNavigationButtons: false,
-  android: { ...DefaultWebViewOptions.android, hardwareBack: true, allowZoom: false },
-};
-
-// The plugin's default is a half-height sheet; full screen reads better.
-const CHROME_OPTIONS = {
+// Full screen (the plugin's default is a half-height sheet), the page title in
+// the bar instead of the address, the bar hiding while scrolling, and a slide
+// like moving to another screen of the app.
+const TAB_OPTIONS = {
   ...DefaultSystemBrowserOptions,
-  android: { ...DefaultSystemBrowserOptions.android, viewStyle: AndroidViewStyle.FULL_SCREEN },
+  android: {
+    ...DefaultSystemBrowserOptions.android,
+    viewStyle: AndroidViewStyle.FULL_SCREEN,
+    showTitle: true,
+    hideToolbarOnScroll: true,
+    startAnimation: AndroidAnimation.SLIDE_IN_LEFT,
+    exitAnimation: AndroidAnimation.SLIDE_OUT_RIGHT,
+  },
 };
 
 function say(msg, kind = '') {
@@ -45,43 +43,16 @@ function say(msg, kind = '') {
   el.dataset.kind = kind;
 }
 
-function remember() {
-  try {
-    localStorage.setItem(SEEN, '1');
-  } catch {
-    /* storage may be off; the intro just shows again */
-  }
-}
-
-function seen() {
-  try {
-    return localStorage.getItem(SEEN) === '1';
-  } catch {
-    return false;
-  }
-}
-
-async function openInApp() {
+async function openTool() {
   say('');
   if (!native) {
     window.location.href = TOOL_URL;
     return;
   }
-  remember();
   try {
-    await InAppBrowser.openInWebView({ url: TOOL_URL, options: VIEW_OPTIONS });
+    await InAppBrowser.openInSystemBrowser({ url: TOOL_URL, options: TAB_OPTIONS });
   } catch {
-    say('مقدرتش أفتحه جوه التطبيق. جرّب «افتحه في Chrome».', 'error');
-  }
-}
-
-async function openInChrome() {
-  say('');
-  remember();
-  try {
-    await InAppBrowser.openInSystemBrowser({ url: TOOL_URL, options: CHROME_OPTIONS });
-  } catch {
-    say('مقدرتش أفتح Chrome. انسخ اللينك وافتحه بنفسك.', 'error');
+    say('مقدرتش أفتحه. اتأكد إن Chrome متحدّث، أو انسخ اللينك وافتحه بنفسك.', 'error');
   }
 }
 
@@ -107,16 +78,14 @@ async function copyLink() {
 }
 
 document.body.classList.add(native ? 'native' : 'web');
-$('#open').addEventListener('click', openInApp);
-$('#chrome').addEventListener('click', openInChrome);
+$('#open').addEventListener('click', openTool);
 $('#copy').addEventListener('click', copyLink);
 $('#link').href = TOOL_URL;
 $('#link').textContent = TOOL_URL.replace('https://', '');
 $('#version').textContent = `v${VERSION}`;
 
-// After the first time (when the sign-in steps above the button have been read),
-// the app opens the tool by itself on every launch.
-if (native && seen()) setTimeout(openInApp, 500);
+// On the phone the tool opens by itself on launch; closing it shows this screen.
+if (native) setTimeout(openTool, 400);
 
 // Web version only: opens offline and can be added to the home screen.
 if (!native && 'serviceWorker' in navigator && window.location.protocol === 'https:') {
