@@ -1,6 +1,6 @@
 {
   "name": "bel-mokhtasar",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "private": true,
   "description": "بالمختصر — يفتح أداة كتابة البرومبتات جوه Claude",
   "type": "module",
@@ -13,8 +13,8 @@
   },
   "dependencies": {
     "@capacitor/android": "8.5.3",
-    "@capacitor/browser": "8.0.5",
-    "@capacitor/core": "8.5.3"
+    "@capacitor/core": "8.5.3",
+    "@capacitor/inappbrowser": "4.1.1"
   },
   "devDependencies": {
     "@capacitor/cli": "8.5.3",

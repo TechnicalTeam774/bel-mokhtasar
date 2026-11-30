@@ -29,5 +29,9 @@ h1 { margin: 0; font-size: 34px; line-height: 1.2; }
 .help { width: 100%; padding: 14px 16px; border-radius: 16px; background: var(--card); border: 1.5px solid var(--line); color: var(--muted); font-size: 14.5px; }
 .help p { margin: 0 0 8px; }
 .help a { color: var(--teal); font-weight: 600; overflow-wrap: anywhere; }
+.steps { width: 100%; margin: 0 0 6px; padding: 12px 16px; padding-inline-start: 34px; border-radius: 16px; background: var(--card); border: 1.5px solid var(--line); text-align: start; font-size: 15px; }
+.steps li { margin: 4px 0; }
+body.web .only-native, body:not(.native):not(.web) .only-native { display: none; }
+.ghost.wide { width: 100%; min-height: 50px; font-size: 16px; }
 .ghost { min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1.5px solid var(--line); background: transparent; color: var(--ink); font-weight: 600; }
 .version { margin: 6px 0 0; color: var(--muted); font-size: 12.5px; }

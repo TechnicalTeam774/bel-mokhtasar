@@ -15,6 +15,13 @@ test('the launcher explains itself and links the tool', async ({ page }) => {
   await expect(page.locator('#version')).toHaveText(`v${version}`);
 });
 
+test('the phone-only parts stay hidden on the web', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('body')).toHaveClass(/web/);
+  await expect(page.locator('#steps')).toBeHidden();
+  await expect(page.locator('#chrome')).toBeHidden();
+});
+
 test('the button opens the tool inside Claude', async ({ page }) => {
   await page.route('https://claude.ai/**', (r) => r.fulfill({ contentType: 'text/html', body: '<title>Claude</title><p>tool</p>' }));
   await page.goto('/');

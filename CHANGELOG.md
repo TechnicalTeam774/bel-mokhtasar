@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.1.0
+
+«بالمختصر» now opens inside the app instead of Chrome.
+
+- The page opens in a full-screen view inside the app (`@capacitor/inappbrowser`), with a «رجوع» bar; the back button goes back inside the page, then closes it.
+- The first screen lists the sign-in steps that work inside an app: «Continue with email», then the code that the email's link shows. Google sign-in is blocked inside apps' embedded browsers.
+- The sign-in is kept between opens (the plugin's cookie clearing is switched off).
+- «افتحه في Chrome بدل كده» opens the same page in Chrome, with Chrome's sign-in.
+- The app opens the page by itself only after the first time, so the sign-in steps are seen first.
+
 ## 3.0.0
 
 The app and the web version now open «بالمختصر» inside Claude, where Claude rewrites the request into a short, precise prompt.

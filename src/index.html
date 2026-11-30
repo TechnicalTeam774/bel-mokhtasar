@@ -18,10 +18,21 @@
     </div>
     <h1>بالمختصر</h1>
     <p class="lead">اكتب طلبك زي ما بتتكلم، وClaude يحوّله لبرومبت قصير ودقيق.</p>
+
+    <ol class="steps only-native" id="steps">
+      <li>دوس «افتح بالمختصر» تحت.</li>
+      <li>سجّل دخول بـ «Continue with email» واكتب إيميلك. زرار Google مش هيشتغل جوه التطبيق.</li>
+      <li>افتح الإيميل اللي Claude بعته ودوس على اللينك. هيظهرلك كود.</li>
+      <li>ارجع للتطبيق واكتب الكود. ده بيحصل أول مرة بس.</li>
+    </ol>
+
     <button class="go" id="open" type="button">افتح بالمختصر</button>
+    <button class="ghost wide only-native" id="chrome" type="button">افتحه في Chrome بدل كده</button>
     <p class="status" id="status" role="status"></p>
+
     <div class="help">
-      <p>بيفتح جوه Claude. أول مرة سجّل دخول بحساب Claude بتاعك.</p>
+      <p class="only-native">لو مستخدم Chrome ومسجّل فيه دخول Claude، زرار Chrome بيفتح علطول من غير تسجيل.</p>
+      <p class="only-native">لو المايك اللي جوه الصفحة مشتغلش، استخدم مايك الكيبورد.</p>
       <p>لو مفتحش، افتح اللينك ده في Chrome:<br><a id="link" href="https://claude.ai/artifact/CqusVeVU3CEVRzSfKLqykj" target="_blank" rel="noopener" dir="ltr">claude.ai/artifact/CqusVeVU3CEVRzSfKLqykj</a></p>
       <button class="ghost" id="copy" type="button">انسخ اللينك</button>
     </div>

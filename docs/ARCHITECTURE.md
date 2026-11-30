@@ -4,7 +4,12 @@
 
 The prompt builder is a page inside Claude (`src/js/config.js` holds its link). Claude writes the prompts there, and its library lives on the owner's Claude account. This repository builds the two ways to reach it:
 
-- **Android app:** one screen (`src/index.html`, `src/js/main.js`) wrapped by Capacitor 8. On launch it opens the page with `@capacitor/browser`, which uses a Chrome Custom Tab. A Custom Tab shares Chrome's cookies, so the person's Claude sign-in carries over, and Google sign-in works there (it is blocked in embedded WebViews). Closing the tab shows the screen again, with a button to reopen and the link to copy.
+- **Android app:** one screen (`src/index.html`, `src/js/main.js`) wrapped by Capacitor 8. It opens the page inside the app with `@capacitor/inappbrowser` (`openInWebView`): a full-screen WebView with a «رجوع» bar, run by the plugin in its own process with its own cookie store.
+  - Sign-in there is by email. Google blocks its sign-in inside embedded WebViews, so the screen lists the steps: «Continue with email», open the link from the email, and type the code it shows back in the app (Claude gives a code when the link is opened in another browser).
+  - The plugin's defaults clear cookies on every open; `clearCache` and `clearSessionCache` are set to `false` so the sign-in is kept, and the plugin flushes cookies after each page load.
+  - The hardware back button goes back inside the page, then closes the view.
+  - A second button, «افتحه في Chrome بدل كده», opens the same page in a full-screen Chrome Custom Tab (`openInSystemBrowser`), which shares Chrome's sign-in, Google included.
+  - After the first open, the app opens the page by itself on every launch.
 - **Web version:** the same screen on GitHub Pages; the button goes to the page in the same tab.
 
 ## Web version
