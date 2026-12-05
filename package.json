@@ -1,6 +1,6 @@
 {
   "name": "bel-mokhtasar",
-  "version": "3.2.0",
+  "version": "3.3.0",
   "private": true,
   "description": "بالمختصر — يفتح أداة كتابة البرومبتات جوه Claude",
   "type": "module",

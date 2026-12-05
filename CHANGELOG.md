@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.3.0 — 2026-12-05
+- The tool now recommends the cheapest model and effort level (Low/Max) for each task, across Claude (Haiku, Sonnet, Opus, Fable), Gemini and ChatGPT, including browser tasks.
+- New guide on the home screen: when to use each tier and a suggested share of tasks.
+- New mode «افهم رد AI»: paste a reply you don't understand, get a plain Egyptian Arabic explanation, and a ready prompt to answer what the AI asked for.
+- The tool's page source is now kept in `tool/index.html`.
+
 ## 3.2.0
 
 The page opens in a browser tab inside the app again: in 3.1.0's embedded view, Claude's page stayed blank after signing in.

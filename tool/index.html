@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>بالمختصر</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm and sure; few words, because every word costs (like tokens).
+   IDEA: a telegram desk: a rough note goes in, a clean typed slip comes out.
+   PICTURE: the request box itself, then the slip with a torn perforation between note and prompt.
+   COLOUR and TYPE: paper and teal ink by day, warm charcoal by night, saffron only for the main action; IBM Plex Sans Arabic.
+   LAYOUT: one calm column up to 760px; box first, slip under it; the library slides in from the side. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f6f3ee,#141312);--card:light-dark(#fffdf9,#1d1b19);--soft:light-dark(#efe9e0,#26231f);
+  --line:light-dark(#e2dace,#36312b);--ink:light-dark(#16201f,#f2ede5);--muted:light-dark(#5d6869,#a9a196);
+  --teal:light-dark(#0f4c5c,#6cbcc8);--accent:#f2a541;--accent-ink:#241500;--ph:light-dark(#8a4f00,#f3b866);
+  --err:light-dark(#b3402c,#f08b74);--ok:light-dark(#1f7a52,#6fcb9d);--shadow:light-dark(0 10px 30px rgba(40,30,10,.08),0 10px 30px rgba(0,0,0,.35)) }
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 'IBM Plex Sans Arabic',system-ui,Tahoma,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2.5px solid var(--accent);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:12px max(4vw,16px) 40px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:18px}
+.brand svg{color:var(--teal)}
+.ghost{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:12px;border:1.5px solid var(--line);background:transparent;font-weight:600;font-size:15px}
+.ghost:hover{background:var(--soft)}
+h1{margin:18px 0 6px;font-size:clamp(28px,6vw,40px);line-height:1.15;text-wrap:balance}
+.sub{margin:0 0 18px;color:var(--muted);font-size:16.5px;max-width:34em}
+.box{background:var(--card);border:1.5px solid var(--line);border-radius:20px;padding:14px;box-shadow:var(--shadow)}
+.box:focus-within{border-color:color-mix(in srgb,var(--accent) 70%,var(--line))}
+textarea{display:block;width:100%;min-height:118px;max-height:340px;border:0;background:transparent;resize:none;outline:0;font-size:17px;line-height:1.7;padding:2px}
+#req:focus-visible{outline:none}
+textarea::placeholder,input::placeholder{color:color-mix(in srgb,var(--muted) 75%,transparent)}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+.sel{min-height:44px;padding:0 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--soft);font-size:15px;font-weight:500}
+.icon{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:12px;border:1.5px solid var(--line);background:transparent;color:var(--muted)}
+.icon.on{background:var(--err);border-color:var(--err);color:#fff}
+.go{flex:1 1 170px;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border:0;border-radius:14px;background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:16.5px}
+.go:disabled,.ghost:disabled,.chip:disabled{opacity:.5;cursor:default}
+.examples{display:flex;gap:8px;overflow-x:auto;padding:12px 2px 4px;scrollbar-width:none;align-items:center}
+.examples::-webkit-scrollbar{display:none}
+.examples span{flex:none;color:var(--muted);font-size:14px}
+.chip{flex:none;min-height:38px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);font-size:14.5px;white-space:nowrap}
+.chip.on{background:color-mix(in srgb,var(--accent) 20%,transparent);border-color:var(--accent)}
+.sec{margin-top:26px}
+.modes{display:flex;gap:6px;margin-bottom:10px;background:var(--soft);padding:4px;border-radius:14px}
+.modes button{flex:1;min-height:42px;border:0;border-radius:11px;background:transparent;font-weight:600;font-size:15px;color:var(--muted)}
+.modes button.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+.pick{margin:0 0 12px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--teal) 10%,transparent);border:1.5px solid color-mix(in srgb,var(--teal) 35%,var(--line));font-size:15px}
+.pick b{color:var(--teal)}.pick .eff{display:inline-block;margin-inline-start:6px;padding:0 8px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:13px}
+.pick small{display:block;color:var(--muted);font-size:13.5px;margin-top:4px}
+.explain{margin-bottom:14px;padding-bottom:12px;border-bottom:1.5px dashed var(--line)}
+.tier{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:10px}
+.tier .row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700}
+.tier .pct{color:var(--teal);font-size:14px;white-space:nowrap}
+.tier .bar2{height:6px;border-radius:9px;background:var(--soft);margin:6px 0 8px;overflow:hidden}.tier .bar2 i{display:block;height:100%;background:var(--accent)}
+.tier p{margin:2px 0;font-size:14.5px}.tier p span{color:var(--muted)}
+.sec h2{font-size:17px;margin:0 0 10px}
+.note{color:var(--muted);font-size:14px;margin:6px 0 0}
+.list{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.item{display:flex;align-items:center;gap:8px;background:var(--card);border:1.5px solid var(--line);border-radius:14px}
+.item>button.open{flex:1;display:grid;gap:2px;text-align:start;border:0;background:transparent;padding:12px 14px;min-height:56px}
+.item b{font-size:15.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item small{color:var(--muted);font-size:13px}
+.item .del{width:44px;height:44px;margin-inline-end:6px;border:0;background:transparent;color:var(--muted);border-radius:10px}
+.confirm{display:flex;gap:6px;margin-inline-end:8px}
+.confirm button{min-height:36px;padding:0 10px;border-radius:9px;border:1.5px solid var(--line);background:var(--card);font-size:14px}
+.confirm .yes{background:var(--err);border-color:var(--err);color:#fff}
+/* the slip */
+.slip{background:var(--card);border:1.5px solid var(--line);border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
+.note-part{background:var(--soft);padding:14px 16px 16px}
+.label{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--muted);font-size:13.5px;font-weight:600}
+.lazy{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15.5px}
+.perf{position:relative;height:18px;background:radial-gradient(circle,var(--line) 1.6px,transparent 2px) 0 50%/14px 18px repeat-x}
+.perf::before,.perf::after{content:"";position:absolute;top:0;width:18px;height:18px;border-radius:50%;background:var(--bg)}
+.perf::before{inset-inline-start:-10px}.perf::after{inset-inline-end:-10px}
+.typed{padding:6px 16px 16px}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px}
+.badge{display:inline-flex;align-items:center;min-height:26px;padding:0 10px;border-radius:999px;background:color-mix(in srgb,var(--teal) 15%,transparent);color:var(--teal);font-size:12.5px;font-weight:700}
+.ver{display:inline-flex;align-items:center;gap:2px;color:var(--muted);font-size:13px}
+.ver button{width:34px;height:34px;border:0;border-radius:8px;background:transparent;color:var(--muted)}
+.ver button:disabled{opacity:.3}
+.words{margin-inline-start:auto;color:var(--muted);font-size:13px}
+.md{font-size:15.5px;line-height:1.8;overflow-wrap:anywhere}
+.md>:first-child{margin-top:0}
+.md h3{font-size:16.5px;margin:14px 0 4px;color:var(--teal)}
+.md p{margin:6px 0}.md ul,.md ol{margin:6px 0;padding-inline-start:22px}.md li{margin:2px 0}
+.md code{padding:1px 5px;border-radius:6px;background:var(--soft);font-size:.9em}
+.md pre{overflow-x:auto;padding:10px;border-radius:10px;background:var(--soft);font-size:13.5px}
+.md .ph{padding:0 3px;border-radius:5px;background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--ph);font-weight:600}
+.copy{width:100%;margin-top:14px}
+.hint{display:flex;gap:6px;color:var(--muted);font-size:13.5px;margin:10px 0 0}
+.loading{display:flex;align-items:center;gap:10px;color:var(--muted);font-weight:600;margin:6px 0 10px}
+.spin{width:18px;height:18px;border-radius:50%;border:2.5px solid var(--line);border-top-color:var(--accent);animation:sp .8s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+.err{padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--err) 12%,transparent);border:1.5px solid color-mix(in srgb,var(--err) 35%,transparent);margin:6px 0 10px}
+.err p{margin:0 0 8px}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:14px 16px}
+.qa{padding:10px 0;border-bottom:1px solid var(--line)}
+.qa:last-of-type{border-bottom:0}
+.qa p{margin:0 0 8px;font-weight:600}
+.qa .chips{display:flex;flex-wrap:wrap;gap:6px}
+.qa .chip{white-space:normal;text-align:start;line-height:1.35;padding:6px 12px}
+.field{display:block;width:100%;min-height:44px;margin-top:8px;padding:0 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--soft);font-size:16px}
+.field:focus{border-color:var(--accent);outline:0}
+.fix{display:flex;flex-wrap:wrap;gap:8px}
+.ask{display:flex;gap:8px;margin-top:10px}
+.ask .field{margin:0;flex:1}
+.ask .go{flex:none;width:48px;padding:0}
+.back{margin:8px 0 12px}
+.panel{position:fixed;inset-block:0;inset-inline-end:0;width:min(420px,100%);background:var(--bg);border-inline-start:1.5px solid var(--line);box-shadow:var(--shadow);z-index:20;display:flex;flex-direction:column;padding:12px 16px 20px;transform:translateX(0);transition:transform .2s}
+.panel .list{overflow-y:auto;padding-bottom:20px}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:15}
+.toast{position:fixed;inset-inline:16px;bottom:20px;max-width:420px;margin:0 auto;padding:12px 16px;border-radius:14px;background:var(--ink);color:var(--bg);text-align:center;z-index:30;font-weight:600}
+.slip.new{animation:print .35s ease-out}
+@keyframes print{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-4.5 3.5V17H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" fill="currentColor"/><rect x="7" y="9.4" width="7" height="2.2" rx="1.1" fill="#f2a541"/></svg>بالمختصر</div>
+    <button class="ghost" id="libBtn" type="button" hidden>برومبتاتي</button>
+  </header>
+
+  <main id="home">
+    <h1>حوّل طلبك لبرومبت محترف</h1>
+    <p class="sub">اكتب زي ما بتتكلم، وClaude يرتّبه في برومبت قصير ودقيق. برومبت واضح من أول مرة يعني رسايل أقل وتوكنز أقل.</p>
+    <form class="box" id="composer" novalidate>
+      <div class="modes" role="group" aria-label="عايز إيه؟"><button type="button" class="on" data-mode="prompt" aria-pressed="true">اعمل برومبت</button><button type="button" data-mode="explain" aria-pressed="false">افهم رد AI</button></div>
+      <label for="req" class="label" id="reqLabel">طلبك</label>
+      <textarea id="req" dir="auto" placeholder="مثال: عايز إيميل للبنك عن فرق في التسوية يوم 25 نوفمبر على MID 31892، رسمي ومختصر"></textarea>
+      <div class="bar">
+        <select class="sel" id="type" aria-label="نوع الطلب">
+          <option value="auto">النوع: تلقائي</option>
+          <option value="writing">كتابة وإيميلات</option>
+          <option value="code">كود وفورمولات</option>
+          <option value="research">بحث وتحليل</option>
+          <option value="planning">تخطيط</option>
+          <option value="media">صور وفيديو</option>
+          <option value="automation">أتمتة</option>
+          <option value="agent">تعليمات لمساعد</option>
+        </select>
+        <button class="icon" id="mic" type="button" aria-label="اتكلم بدل ما تكتب" aria-pressed="false" hidden><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm6-3a6 6 0 0 1-12 0M12 18v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+        <button class="go" id="go" type="submit">اعمل البرومبت</button>
+      </div>
+    </form>
+    <div class="examples" id="examples"><span>جرّب مثال:</span></div>
+    <p class="note" id="claudeNote" hidden></p>
+
+    <section class="sec" id="recentSec" hidden>
+      <h2>آخر برومبتاتك</h2>
+      <ul class="list" id="recent"></ul>
+    </section>
+
+    <section class="sec" id="guide">
+      <h2>تختار موديل إيه وجهد قد إيه؟</h2>
+      <p class="note">القاعدة: ابدأ بأخف موديل وجهد Low، وارفع درجة بس لو الرد طلع ضعيف. النسب دي توزيع مقترح لمهامك عشان توفّر توكنز.</p>
+      <div id="tiers"></div>
+    </section>
+    <section class="sec" id="demo">
+      <h2>شكل النتيجة <span class="note">(مثال)</span></h2>
+      <article class="slip">
+        <div class="note-part"><div class="label">طلبك</div><p class="lazy">عايز ايميل للبنك عن فرق في التسوية يوم 25 نوفمبر على MID 31892 الفرق 12,450 جنيه</p></div>
+        <div class="perf" aria-hidden="true"></div>
+        <div class="typed"><div class="md" id="demoMd"></div></div>
+      </article>
+    </section>
+    <p class="note">كل برومبت بياخد جزء صغير من استخدامك في Claude.</p>
+  </main>
+
+  <main id="result" hidden>
+    <button class="ghost back" id="back" type="button">→ طلب جديد</button>
+    <article class="slip" id="slip">
+      <div class="note-part"><div class="label" id="lazyLabel">طلبك</div><p class="lazy" id="lazy" dir="auto"></p></div>
+      <div class="perf" aria-hidden="true"></div>
+      <div class="typed">
+        <div class="meta">
+          <span class="badge" id="ptype"></span>
+          <span class="ver" id="ver" hidden><button type="button" id="prev" aria-label="النسخة اللي قبلها">›</button><span id="verTxt"></span><button type="button" id="next" aria-label="النسخة اللي بعدها">‹</button></span>
+          <span class="words" id="words"></span>
+        </div>
+        <div id="status"></div>
+        <div class="pick" id="pick" hidden></div>
+        <div class="md explain" id="explain" dir="auto" hidden></div>
+        <div class="md" id="prompt" dir="auto"></div>
+        <p class="hint" id="phHint" hidden>الكلام اللي بين [ ] كمّله قبل ما تبعت.</p>
+        <button class="go copy" id="copy" type="button" hidden>نسخ البرومبت</button>
+      </div>
+    </article>
+
+    <section class="sec card" id="qs" hidden>
+      <h2>خليه أدق</h2>
+      <p class="note">جاوب على اللي تعرفه وسيب الباقي.</p>
+      <div id="qList"></div>
+      <button class="go" id="apply" type="button" style="width:100%;margin-top:10px" disabled>حدّث البرومبت</button>
+    </section>
+
+    <section class="sec card" id="fixSec" hidden>
+      <h2>تعديل سريع</h2>
+      <div class="fix">
+        <button class="chip" type="button" data-fix="short">أقصر</button>
+        <button class="chip" type="button" data-fix="sharp">أدق وأوضح</button>
+        <button class="chip" type="button" data-fix="en">بالإنجليزي (توكنز أقل)</button>
+        <button class="chip" type="button" data-fix="again">اعمله تاني</button>
+      </div>
+      <form class="ask" id="changeForm" novalidate>
+        <label class="label" for="change" hidden>تعديل</label>
+        <input class="field" id="change" dir="auto" placeholder="أو اكتب التعديل اللي عايزه" autocomplete="off">
+        <button class="go" type="submit" aria-label="عدّل">↑</button>
+      </form>
+    </section>
+  </main>
+</div>
+
+<div class="scrim" id="scrim" hidden></div>
+<aside class="panel" id="lib" hidden aria-label="برومبتاتي">
+  <div class="top"><b>برومبتاتي</b><button class="ghost" id="libClose" type="button">قفل</button></div>
+  <input class="field" id="search" dir="auto" placeholder="دوّر في برومبتاتك" autocomplete="off">
+  <p class="note" id="libNote"></p>
+  <ul class="list" id="libList" style="margin-top:10px"></ul>
+</aside>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+{
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const TYPES = { explain: 'شرح رد', general: 'عام', writing: 'كتابة', code: 'كود', research: 'بحث وتحليل', planning: 'تخطيط', media: 'صور وفيديو', automation: 'أتمتة', agent: 'تعليمات لمساعد' };
+const EXAMPLES = [
+  ['إيميل للبنك', 'عايز إيميل للبنك عن فرق في التسوية يوم [التاريخ] على MID [الرقم]، المبلغ [المبلغ]، رسمي ومختصر'],
+  ['فورمولا Excel', 'عايز فورمولا Excel تقارن عمود في شيتين وتطلعلي القيم اللي ناقصة في التاني'],
+  ['خطة', 'اعملي خطة أتعلم بيها SQL في شهر، عندي ساعة في اليوم'],
+  ['ملخص ملف', 'لخصلي الملف اللي هبعته في 5 نقط: الأرقام المهمة والمطلوب مني'],
+  ['رد على عميل', 'رد على عميل متضايق إن فلوسه اتأخرت، اعتذر وقوله هنعمل إيه وإمتى'],
+];
+const TIERS = [
+  ['خفيف', 60, 'إيميل، رد سريع، ترجمة، تلخيص قصير، فورمولا بسيطة', 'Claude Haiku · Gemini Flash-Lite · ChatGPT Instant', 'Low'],
+  ['متوسط', 28, 'تقرير، تحليل ملف أو شيت، كود متوسط، مقارنة اختيارات', 'Claude Sonnet · Gemini Flash · ChatGPT Thinking', 'Low (وMax لو الرد ضعيف)'],
+  ['تقيل', 8, 'مطابقة أرقام كتير، بناء أداة أو تطبيق، قرار غلطته مكلفة', 'Claude Opus · Gemini Pro · ChatGPT Thinking', 'Max'],
+  ['استثنائي', 2, 'مشكلة فشل فيها Opus، بحث طويل ومعقد جدًا', 'Claude Fable · Gemini Deep Think · ChatGPT Pro', 'Max'],
+  ['على المتصفح', 2, 'ملء فورم، تجميع بيانات من مواقع، خطوات على بورتال', 'Claude in Chrome بـ Sonnet (Opus لو الخطوات كتير) · ChatGPT Agent · Gemini in Chrome', 'Low للبسيط، Max للطويل'],
+];
+const PICK_RULES = `Also recommend the cheapest AI model and effort level that will do this task well, to save the person's tokens (quality second, speed does not matter). Tiers:
+- light (email, short reply, translation, short summary, simple formula): Claude Haiku / Gemini Flash-Lite / ChatGPT Instant, effort Low.
+- medium (report, file or sheet analysis, medium code, comparison): Claude Sonnet / Gemini Flash / ChatGPT Thinking, effort Low.
+- heavy (many numbers to reconcile, building a tool or app, costly decision): Claude Opus / Gemini Pro / ChatGPT Thinking, effort Max.
+- exceptional (Opus already failed, very long complex research): Claude Fable / Gemini Deep Think / ChatGPT Pro, effort Max.
+- task done on websites in a browser: Claude in Chrome with Sonnet (Opus if many steps), alternatives ChatGPT Agent / Gemini in Chrome.
+Write <pick><model>best choice in Claude</model><effort>Low|Max</effort><others>the Gemini and ChatGPT equivalents</others><why>one short reason in simple Egyptian Arabic</why></pick>`;
+const DEMO = '## الهدف\nاكتب إيميلًا رسميًا قصيرًا إلى [اسم البنك] بخصوص فرق في تسوية يوم 25 نوفمبر على MID 31892.\n\n## التفاصيل\n- قيمة الفرق: 12,450 جنيه.\n- المطلوب: مراجعة التسوية وتأكيد سبب الفرق كتابيًا.\n\n## شكل الرد\n- سطر الموضوع، ثم الإيميل بالإنجليزية في أقل من 100 كلمة.\n- ابدأ بالإيميل مباشرة من غير مقدمات.';
+
+// ---- markdown (escaped first, so nothing in a reply becomes live markup) ----
+function inline(s) {
+  return s.split(/(`[^`\n]+`)/g).map((p) => (/^`[^`\n]+`$/.test(p)
+    ? `<code dir="ltr">${esc(p.slice(1, -1))}</code>`
+    : esc(p).replace(/\*\*([^*\n]+?)\*\*/g, '<strong>$1</strong>').replace(/\[([^[\]\n]{1,60})\](?!\()/g, '<span class="ph">[$1]</span>'))).join('');
+}
+function md(src) {
+  const lines = String(src || '').replace(/\r/g, '').split('\n');
+  const out = []; let para = []; let list = null;
+  const flush = () => {
+    if (para.length) out.push(`<p dir="auto">${para.map(inline).join('<br>')}</p>`);
+    if (list) out.push(`<${list.t} dir="auto">${list.i.map((x) => `<li>${x}</li>`).join('')}</${list.t}>`);
+    para = []; list = null;
+  };
+  for (let i = 0; i < lines.length; i += 1) {
+    const l = lines[i];
+    if (/^\s*```/.test(l)) { flush(); const b = []; i += 1; while (i < lines.length && !/^\s*```/.test(lines[i])) { b.push(lines[i]); i += 1; } out.push(`<pre dir="ltr"><code>${esc(b.join('\n'))}</code></pre>`); continue; }
+    if (!l.trim()) { flush(); continue; }
+    const h = l.match(/^\s{0,3}#{1,6}\s+(.+?)\s*#*\s*$/);
+    if (h) { flush(); out.push(`<h3 dir="auto">${inline(h[1])}</h3>`); continue; }
+    const b = l.match(/^\s*(?:[-*•]|(\d{1,3})[.)])\s+(.*)$/);
+    if (b) { if (para.length) { out.push(`<p dir="auto">${para.map(inline).join('<br>')}</p>`); para = []; } const t = b[1] ? 'ol' : 'ul'; if (list && list.t !== t) flush(); if (!list) list = { t, i: [] }; list.i.push(inline(b[2])); continue; }
+    if (list) flush();
+    para.push(l.trim());
+  }
+  flush();
+  return out.join('');
+}
+const words = (s) => (String(s || '').replace(/[#*`>\-]/g, ' ').match(/\S+/g) || []).length;
+
+// ---- reading Claude's reply: simple tags survive long text and a cut-off reply ----
+const closed = (t, n) => { const m = String(t).match(new RegExp(`<${n}>([\\s\\S]*?)</${n}>`, 'i')); return m ? m[1].trim() : null; };
+function tag(t, n) {
+  const c = closed(t, n); if (c !== null) return c;
+  const s = String(t); const i = s.search(new RegExp(`<${n}>`, 'i'));
+  return i < 0 ? null : s.slice(i + n.length + 2).replace(/<\/?[a-z]+>[\s\S]*$/i, '').trim();
+}
+function parseQs(t) {
+  const block = closed(t, 'questions') || '';
+  return [...block.matchAll(/<q>([\s\S]*?)<\/q>/gi)].map((m) => ({
+    q: m[1].replace(/<o>[\s\S]*?<\/o>/gi, '').replace(/<[^>]+>/g, '').trim(),
+    options: [...m[1].matchAll(/<o>([\s\S]*?)<\/o>/gi)].map((o) => o[1].trim()).filter(Boolean).slice(0, 4),
+  })).filter((x) => x.q).slice(0, 3);
+}
+
+// ---- what Claude is asked (memoryless, so the rules travel with every call) ----
+const RULES = `You turn a person's rough request into a clear, compact prompt that they will paste into Claude. Never answer or carry out the request yourself.
+Rules for the prompt:
+- Keep every fact, number, name, date and limit the person gave. Invent nothing. For a missing fact the AI will need, write a short placeholder in square brackets, such as [اسم البنك]; at most 3.
+- As short as the task allows: usually 40 to 150 words; a large build up to 300. Every line must change the answer. No role-play or praise ("You are a world-class..."), no repetition, no filler.
+- Use short markdown headings only when they help (## الهدف, ## التفاصيل, ## المطلوب, ## شكل الرد; English headings for an English prompt). Bullets, not paragraphs.
+- End with what the reply should look like (format, length), and tell the AI to start with the answer without preamble, and to ask one question first only if something essential is missing.
+- Write the prompt in clear Modern Standard Arabic when the request is in Arabic, in English when it is in English. Keep code, product names, file names and numbers as they are.`;
+
+function genInput(req, type) {
+  const typeLine = type === 'auto'
+    ? 'Pick the type that fits: writing, code, research, planning, media, automation, agent or general.'
+    : `Type: ${type}.`;
+  return `${RULES}\n- ${typeLine}
+Then write up to 3 short questions about facts only the person knows that would most improve the prompt (audience, numbers, dates, tools, format), each with 2 to 4 short suggested answers, in simple Egyptian Arabic. Skip anything already in the request.
+${PICK_RULES}
+Reply in exactly this format:
+<title>3 to 6 words naming the task, in Arabic</title>
+<pick>...</pick>
+<type>writing|code|research|planning|media|automation|agent|general</type>
+<prompt>
+the prompt
+</prompt>
+<questions>
+<q>question<o>answer</o><o>answer</o></q>
+</questions>
+
+<request>
+${req}
+</request>`;
+}
+const explainInput = (reply) => `Someone pasted a reply from an AI assistant that they do not understand. Do not continue the AI's work.
+1. Explain what the AI means in very simple Egyptian Arabic: at most 5 short bullets, no jargon (if a technical term is unavoidable, explain it in a few words). Say clearly what happened and what the AI expects next.
+2. If the AI asks the person for something (information, a file, a choice, an action, an approval), write a structured prompt they can paste back to the AI as their reply: list each request with a [placeholder] for the person's answer, keep names and numbers exactly, in the same language the AI used. If it asks for nothing, leave the prompt empty.
+${PICK_RULES.replace('this task', 'the next step')}
+Reply in exactly this format:
+<title>3 to 6 words, in Arabic</title>
+<explain>
+- bullets
+</explain>
+<pick>...</pick>
+<prompt>
+the reply prompt, or empty
+</prompt>
+
+<ai_reply>
+${reply}
+</ai_reply>`;
+const answersInput = (p, answers) => `${RULES}
+Update the prompt below with the person's answers: put each answer where it belongs, keep it compact, keep everything else.
+Reply with <prompt>the full updated prompt</prompt> only.
+
+<request>\n${p.lazy}\n</request>
+<current_prompt>\n${currentText(p)}\n</current_prompt>
+<answers>\n${answers.map((a) => `- ${a.q}: ${a.a}`).join('\n')}\n</answers>`;
+const changeInput = (p, change) => `${RULES}
+Change the prompt below as the person asks. Keep it compact; keep its facts and placeholders unless the change says otherwise.
+Reply with <prompt>the full updated prompt</prompt> only.
+
+<current_prompt>\n${currentText(p)}\n</current_prompt>
+<change>\n${change}\n</change>`;
+const FIXES = {
+  short: ['أقصر', 'Make it shorter: cut every word that does not change the answer. Keep all facts, numbers and placeholders.'],
+  sharp: ['أدق وأوضح', 'Make it more precise: remove anything vague, state exact criteria and the exact output format. Do not make it longer than needed.'],
+  en: ['بالإنجليزي', 'Rewrite the whole prompt in clear, concise English (keep names, numbers, Arabic text that must appear, and placeholders translated to English). Add a last line: "Reply in Egyptian Arabic."'],
+};
+
+// ---- state ----
+let mode = 'prompt';
+let sample = null; let col = null; let dict = null;
+let cur = null; let items = []; let busy = false; let ctrl = null; let answers = {};
+let writing = Promise.resolve();
+const now = () => new Date().toISOString();
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const currentText = (p) => (p && p.versions.length ? p.versions[Math.min(p.current, p.versions.length - 1)].text : '');
+
+function parsePick(t) {
+  const b = closed(t, 'pick'); if (!b) return null;
+  const g = (n) => (closed(b, n) || '').replace(/<[^>]+>/g, '').trim();
+  const p = { model: g('model').slice(0, 80), effort: /max/i.test(g('effort')) ? 'Max' : 'Low', others: g('others').slice(0, 160), why: g('why').slice(0, 240) };
+  return p.model ? p : null;
+}
+function setMode(m) {
+  mode = m;
+  for (const b of document.querySelectorAll('[data-mode]')) { const on = b.dataset.mode === m; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
+  const ex = m === 'explain';
+  $('#reqLabel').textContent = ex ? 'الرد اللي مش فاهمه' : 'طلبك';
+  $('#req').placeholder = ex ? 'الصق هنا رد Claude أو Gemini أو ChatGPT اللي مش فاهمه' : 'مثال: عايز إيميل للبنك عن فرق في التسوية يوم 25 نوفمبر على MID 31892، رسمي ومختصر';
+  $('#type').hidden = ex; $('#examples').hidden = ex;
+  $('#go').textContent = ex ? 'اشرحهولي' : 'اعمل البرومبت';
+}
+
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.hidden = false;
+  clearTimeout(toast.h); toast.h = setTimeout(() => { t.hidden = true; }, 2400);
+}
+function errorText(e) {
+  const code = e && e.code;
+  if (code === 'not_granted') return 'محتاج توافق إن الصفحة تستخدم Claude. دوس الزرار تاني واختار السماح.';
+  if (code === 'rate_limited') return 'وصلت لحد الاستخدام دلوقتي. استنى شوية وجرّب تاني.';
+  if (code === 'empty') return 'الرد جه ناقص. جرّب تاني.';
+  return 'حصلت مشكلة وClaude بيكتب. جرّب تاني.';
+}
+
+// Keeps whatever is valid in a saved prompt; everything from storage is treated as text.
+function clean(d) {
+  if (!d || typeof d !== 'object' || typeof d.lazy !== 'string' || !d.id) return null;
+  const versions = (Array.isArray(d.versions) ? d.versions : []).filter((v) => v && typeof v.text === 'string' && v.text.trim()).slice(-10)
+    .map((v) => ({ t: String(v.t || ''), text: v.text, label: String(v.label || '') }));
+  return {
+    id: String(d.id), created: String(d.created || ''), updated: String(d.updated || ''),
+    title: String(d.title || '').slice(0, 80), type: TYPES[d.type] ? d.type : 'general', lazy: d.lazy.slice(0, 6000),
+    versions, current: Number.isInteger(d.current) && d.current >= 0 && d.current < versions.length ? d.current : Math.max(0, versions.length - 1),
+    questions: (Array.isArray(d.questions) ? d.questions : []).filter((q) => q && typeof q.q === 'string').slice(0, 3)
+      .map((q) => ({ q: q.q, options: (Array.isArray(q.options) ? q.options : []).filter((o) => typeof o === 'string').slice(0, 4) })),
+    mode: d.mode === 'explain' ? 'explain' : 'prompt', explain: String(d.explain || '').slice(0, 4000),
+    pick: d.pick && typeof d.pick === 'object' ? { model: String(d.pick.model || '').slice(0, 80), effort: String(d.pick.effort || '').slice(0, 10), others: String(d.pick.others || '').slice(0, 160), why: String(d.pick.why || '').slice(0, 240) } : null,
+  };
+}
+
+function save(p) {
+  if (!col || !p || (!p.versions.length && !p.explain)) return;
+  const body = JSON.parse(JSON.stringify({ ...p, updated: now() }));
+  writing = writing.then(() => col.doc(p.id).set(body)).catch((e) => {
+    if (e && e.code === 'quota_exceeded') toast('المكتبة مليانة. امسح برومبتات قديمة.');
+  });
+}
+
+// ---- rendering ----
+function show(view) {
+  $('#home').hidden = view !== 'home';
+  $('#result').hidden = view !== 'result';
+  window.scrollTo(0, 0);
+}
+function setStatus(html) { $('#status').innerHTML = html; }
+
+function renderResult(fresh) {
+  const p = cur; if (!p) return;
+  const text = currentText(p);
+  const ex = p.mode === 'explain';
+  $('#lazy').textContent = p.lazy;
+  $('#lazyLabel').textContent = ex ? 'الرد اللي لصقته' : 'طلبك';
+  $('#explain').hidden = !p.explain; $('#explain').innerHTML = p.explain ? md(p.explain) : '';
+  const k = p.pick; $('#pick').hidden = !k;
+  if (k) $('#pick').innerHTML = `استخدم <b>${esc(k.model)}</b><span class="eff">${esc(k.effort)}</span>${k.others ? `<small>البدائل: ${esc(k.others)}</small>` : ''}${k.why ? `<small>${esc(k.why)}</small>` : ''}`;
+  $('#copy').textContent = ex ? 'نسخ الرد اللي هتبعته' : 'نسخ البرومبت';
+  $('#ptype').textContent = TYPES[p.type] || TYPES.general;
+  $('#prompt').innerHTML = md(text);
+  $('#copy').hidden = !text || busy;
+  $('#phHint').hidden = !/\[[^[\]\n]{1,60}\](?!\()/.test(text);
+  $('#words').textContent = text ? `${words(text)} كلمة` : '';
+  $('#ver').hidden = p.versions.length < 2;
+  $('#verTxt').textContent = `نسخة ${p.current + 1} من ${p.versions.length}`;
+  $('#prev').disabled = busy || p.current === 0;
+  $('#next').disabled = busy || p.current >= p.versions.length - 1;
+  $('#fixSec').hidden = !text;
+  for (const b of document.querySelectorAll('[data-fix], #changeForm button, #apply')) b.disabled = busy;
+  $('#change').disabled = busy;
+  renderQs();
+  if (fresh) { const s = $('#slip'); s.classList.remove('new'); void s.offsetWidth; s.classList.add('new'); }
+}
+function renderQs() {
+  const p = cur; const qs = p ? p.questions : [];
+  $('#qs').hidden = !qs.length || !currentText(p);
+  $('#qList').innerHTML = qs.map((q, i) => `<div class="qa" data-i="${i}"><p dir="auto">${esc(q.q)}</p>
+    <div class="chips">${q.options.map((o) => `<button type="button" class="chip${answers[i] === o ? ' on' : ''}" data-opt="${i}" data-v="${esc(o)}" aria-pressed="${answers[i] === o}">${esc(o)}</button>`).join('')}</div>
+    <input class="field" data-ans="${i}" dir="auto" placeholder="أو اكتب إجابتك" value="${esc(answers[i] && !q.options.includes(answers[i]) ? answers[i] : '')}"></div>`).join('');
+  $('#apply').disabled = busy || !Object.values(answers).some((a) => String(a || '').trim());
+}
+function ago(iso) {
+  const m = Math.round((Date.now() - Date.parse(iso)) / 60000);
+  if (!(m >= 0)) return '';
+  if (m < 1) return 'دلوقتي'; if (m < 60) return `من ${m} دقيقة`;
+  const h = Math.round(m / 60); if (h < 24) return `من ${h} ساعة`;
+  const d = Math.round(h / 24); return d === 1 ? 'امبارح' : `من ${d} يوم`;
+}
+function itemHtml(p, withDelete) {
+  return `<li class="item" data-id="${esc(p.id)}"><button type="button" class="open" data-open="${esc(p.id)}"><b dir="auto">${esc(p.title || p.lazy)}</b><small>${esc(TYPES[p.type] || '')} · ${esc(ago(p.updated))}</small></button>${withDelete ? `<button type="button" class="del" data-del="${esc(p.id)}" aria-label="امسح">✕</button>` : ''}</li>`;
+}
+function renderLists() {
+  $('#recentSec').hidden = !items.length;
+  $('#demo').hidden = items.length > 0;
+  $('#recent').innerHTML = items.slice(0, 4).map((p) => itemHtml(p, false)).join('');
+  const q = $('#search').value.trim().toLowerCase();
+  const list = q ? items.filter((p) => `${p.title} ${p.lazy} ${currentText(p)}`.toLowerCase().includes(q)) : items;
+  $('#libList').innerHTML = list.map((p) => itemHtml(p, true)).join('');
+  $('#libNote').textContent = items.length ? (q && !list.length ? 'مفيش نتايج.' : '') : 'لسه مفيش برومبتات محفوظة.';
+}
+
+// ---- Claude calls ----
+async function ask(input, onPrompt, fresh) {
+  ctrl = new AbortController();
+  const opts = { modelTier: 'quick', signal: ctrl.signal, onText: ({ text }) => { const p = tag(text, 'prompt'); if (p && onPrompt) onPrompt(p); } };
+  if (fresh) opts.cache = false;
+  const r = await sample(input, opts);
+  return String(r && r.text || '');
+}
+function loading(msg) {
+  setStatus(`<div class="loading"><span class="spin"></span><span>${esc(msg)}</span><button type="button" class="ghost" id="stop" style="margin-inline-start:auto;min-height:36px">إلغاء</button></div>`);
+}
+function failed(e, retry) {
+  if (e && (e.name === 'AbortError' || e.code === 'aborted')) { setStatus(''); return; }
+  setStatus(`<div class="err" role="alert"><p>${esc(errorText(e))}</p><button type="button" class="ghost" id="retry">جرّب تاني</button></div>`);
+  $('#retry').onclick = retry;
+}
+function addVersion(text, label) {
+  cur.versions = [...cur.versions, { t: now(), text, label }].slice(-10);
+  cur.current = cur.versions.length - 1;
+  cur.updated = now();
+}
+
+async function generate(fresh) {
+  const req = $('#req').value.trim();
+  if (!req) { toast('اكتب طلبك الأول'); $('#req').focus(); return; }
+  if (!sample) { toast('الصفحة دي لازم تتفتح جوه Claude'); return; }
+  if (busy) return;
+  const ex = mode === 'explain';
+  const type = ex ? 'explain' : $('#type').value;
+  if (!fresh || !cur || cur.lazy !== req || cur.mode !== mode) {
+    cur = { id: newId(), created: now(), updated: now(), title: '', type: type === 'auto' ? 'general' : type, lazy: req, versions: [], current: 0, questions: [], mode, explain: '', pick: null };
+  }
+  if (ex) { explainReply(req, fresh); return; }
+  answers = {};
+  show('result');
+  await run('Claude بيكتب البرومبت…', async () => {
+    const text = await ask(genInput(req, type), (p) => { $('#prompt').innerHTML = md(p); }, fresh);
+    const prompt = tag(text, 'prompt') || (/<[a-z]+>/i.test(text) ? '' : text.trim());
+    if (!prompt) throw { code: 'empty' };
+    const t = (closed(text, 'type') || '').trim().toLowerCase();
+    if (type === 'auto' && TYPES[t]) cur.type = t;
+    cur.title = (closed(text, 'title') || req.split(/\s+/).slice(0, 6).join(' ')).replace(/\s+/g, ' ').slice(0, 80);
+    cur.questions = parseQs(text);
+    cur.pick = parsePick(text);
+    addVersion(prompt, fresh ? 'اتعمل تاني' : 'أول نسخة');
+    save(cur);
+    try { localStorage.removeItem('bm.draft'); } catch { /* storage may be off */ }
+  }, () => generate(fresh));
+}
+
+function explainReply(req, fresh) {
+  answers = {};
+  show('result');
+  run('Claude بيقرا الرد…', async () => {
+    const text = await ask(explainInput(req), null, fresh);
+    const exp = closed(text, 'explain') || '';
+    if (!exp.trim()) throw { code: 'empty' };
+    cur.explain = exp.trim();
+    cur.pick = parsePick(text);
+    cur.title = (closed(text, 'title') || 'شرح رد').replace(/\s+/g, ' ').slice(0, 80);
+    const pr = (tag(text, 'prompt') || '').trim();
+    cur.versions = []; cur.current = 0;
+    if (pr) addVersion(pr, 'الرد'); else cur.updated = now();
+    save(cur);
+  }, () => explainReply(req, fresh));
+}
+
+async function run(msg, job, retry) {
+  busy = true; renderResult(); loading(msg);
+  try {
+    await job();
+    setStatus('');
+    busy = false; renderResult(true);
+  } catch (e) {
+    busy = false; renderResult(); failed(e, retry);
+  } finally { busy = false; ctrl = null; }
+}
+
+async function update(input, label, after) {
+  if (busy || !cur || !sample) return;
+  await run('Claude بيعدّل البرومبت…', async () => {
+    const text = await ask(input, (p) => { $('#prompt').innerHTML = md(p); }, true);
+    const prompt = tag(text, 'prompt') || (/<[a-z]+>/i.test(text) ? '' : text.trim());
+    if (!prompt) throw { code: 'empty' };
+    addVersion(prompt, label);
+    if (after) after();
+    save(cur);
+  }, () => update(input, label, after));
+}
+
+// ---- events ----
+document.querySelector('.modes').addEventListener('click', (e) => { const b = e.target.closest('[data-mode]'); if (b) setMode(b.dataset.mode); });
+$('#tiers').innerHTML = TIERS.map(([n, pct, when, models, eff]) => `<div class="tier"><div class="row"><span>${esc(n)}</span><span class="pct">≈ ${pct}% من مهامك</span></div><div class="bar2"><i style="width:${pct}%"></i></div><p><span>إمتى:</span> ${esc(when)}</p><p dir="auto"><span>الموديل:</span> ${esc(models)}</p><p><span>الجهد:</span> ${esc(eff)}</p></div>`).join('');
+$('#composer').addEventListener('submit', (e) => { e.preventDefault(); generate(false); });
+$('#req').addEventListener('input', () => {
+  const t = $('#req'); t.style.height = 'auto'; t.style.height = `${Math.min(t.scrollHeight + 2, 340)}px`;
+  try { localStorage.setItem('bm.draft', t.value); } catch { /* storage may be off */ }
+});
+$('#req').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); generate(false); } });
+$('#examples').insertAdjacentHTML('beforeend', EXAMPLES.map(([label], i) => `<button type="button" class="chip" data-ex="${i}">${esc(label)}</button>`).join(''));
+$('#examples').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-ex]'); if (!b) return;
+  const t = $('#req'); t.value = EXAMPLES[Number(b.dataset.ex)][1]; t.focus();
+  const a = t.value.indexOf('['); if (a >= 0) t.setSelectionRange(a, t.value.indexOf(']', a) + 1);
+  t.dispatchEvent(new Event('input'));
+});
+$('#back').addEventListener('click', () => { if (ctrl) ctrl.abort(); show('home'); $('#req').focus(); });
+document.addEventListener('click', async (e) => {
+  if (e.target.closest('#stop') && ctrl) { ctrl.abort(); return; }
+  const open = e.target.closest('[data-open]');
+  if (open) {
+    const p = items.find((x) => x.id === open.dataset.open);
+    if (p) { cur = JSON.parse(JSON.stringify(p)); answers = {}; closeLib(); setStatus(''); show('result'); renderResult(); }
+    return;
+  }
+  const del = e.target.closest('[data-del]');
+  if (del) {
+    const li = del.closest('.item');
+    del.outerHTML = `<span class="confirm"><button type="button" class="yes" data-yes="${esc(del.dataset.del)}">امسح</button><button type="button" data-no>لا</button></span>`;
+    li.querySelector('[data-yes]').focus();
+    return;
+  }
+  if (e.target.closest('[data-no]')) { renderLists(); return; }
+  const yes = e.target.closest('[data-yes]');
+  if (yes && col) {
+    const id = yes.dataset.yes;
+    writing = writing.then(() => col.doc(id).delete()).catch(() => toast('المسح منفعش. جرّب تاني.'));
+    items = items.filter((x) => x.id !== id); renderLists();
+    if (cur && cur.id === id) show('home');
+  }
+});
+$('#copy').addEventListener('click', async () => {
+  const text = currentText(cur);
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; } catch {
+    const ta = document.createElement('textarea'); ta.value = text; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select();
+    try { ok = document.execCommand('copy'); } catch { ok = false; }
+    ta.remove();
+  }
+  if (ok) { toast('اتنسخ. الصقه في Claude.'); $('#copy').textContent = 'اتنسخ ✓'; setTimeout(() => { $('#copy').textContent = 'نسخ البرومبت'; }, 1800); }
+  else { toast('النسخ منفعش هنا. علّم النص وانسخه بإيدك.'); const r = document.createRange(); r.selectNodeContents($('#prompt')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+});
+$('#prev').addEventListener('click', () => { if (cur.current > 0) { cur.current -= 1; renderResult(); save(cur); } });
+$('#next').addEventListener('click', () => { if (cur.current < cur.versions.length - 1) { cur.current += 1; renderResult(); save(cur); } });
+$('#qList').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-opt]'); if (!b) return;
+  const i = Number(b.dataset.opt); answers[i] = answers[i] === b.dataset.v ? '' : b.dataset.v;
+  const box = b.closest('.qa'); box.querySelector('[data-ans]').value = '';
+  for (const c of box.querySelectorAll('.chip')) { const on = c.dataset.v === answers[i]; c.classList.toggle('on', on); c.setAttribute('aria-pressed', String(on)); }
+  $('#apply').disabled = busy || !Object.values(answers).some((a) => String(a || '').trim());
+});
+$('#qList').addEventListener('input', (e) => {
+  const f = e.target.closest('[data-ans]'); if (!f) return;
+  const i = Number(f.dataset.ans); answers[i] = f.value;
+  for (const c of f.closest('.qa').querySelectorAll('.chip')) { c.classList.remove('on'); c.setAttribute('aria-pressed', 'false'); }
+  $('#apply').disabled = busy || !Object.values(answers).some((a) => String(a || '').trim());
+});
+$('#apply').addEventListener('click', () => {
+  const list = cur.questions.map((q, i) => ({ q: q.q, a: String(answers[i] || '').trim() })).filter((x) => x.a);
+  if (!list.length) return;
+  update(answersInput(cur, list), 'بعد الإجابات', () => { cur.questions = []; answers = {}; });
+});
+$('#fixSec').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-fix]'); if (!b || busy) return;
+  if (b.dataset.fix === 'again') { $('#req').value = cur.lazy; generate(true); return; }
+  const [label, change] = FIXES[b.dataset.fix];
+  update(changeInput(cur, change), label);
+});
+$('#changeForm').addEventListener('submit', (e) => {
+  e.preventDefault(); const v = $('#change').value.trim(); if (!v || busy) return;
+  update(changeInput(cur, v), 'تعديل', () => { $('#change').value = ''; });
+});
+function openLib() { $('#lib').hidden = false; $('#scrim').hidden = false; $('#search').focus(); }
+function closeLib() { $('#lib').hidden = true; $('#scrim').hidden = true; }
+$('#libBtn').addEventListener('click', openLib);
+$('#libClose').addEventListener('click', closeLib);
+$('#scrim').addEventListener('click', closeLib);
+$('#search').addEventListener('input', renderLists);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#lib').hidden) closeLib(); });
+
+$('#demoMd').innerHTML = md(DEMO);
+try { const d = localStorage.getItem('bm.draft'); if (d) $('#req').value = d; } catch { /* storage may be off */ }
+renderLists();
+
+// ---- capabilities: Claude, the private library, the microphone ----
+const C = window.claude;
+const noClaude = () => { const n = $('#claudeNote'); n.hidden = false; n.textContent = 'الصفحة دي بتشتغل جوه Claude بس. افتحها من Claude عشان تعمل برومبت.'; };
+if (!C || typeof C.use !== 'function') noClaude();
+else {
+  C.use('sample').then((s) => { sample = s; if (!s) noClaude(); }).catch(noClaude);
+  Promise.all([C.use('db'), C.use('user')]).then(async ([db, user]) => {
+    const uid = db && user ? await user.id() : null;
+    if (!uid) return;
+    col = db.collection(`data/users/${uid}`);
+    $('#libBtn').hidden = false;
+    const late = setTimeout(() => { $('#libNote').textContent = 'المكتبة لسه بتحمّل…'; }, 10000);
+    col.orderBy('updated', 'desc').limit(100).onSnapshot((snap) => {
+      clearTimeout(late);
+      items = snap.docs.map((d) => clean(d.data())).filter(Boolean);
+      renderLists();
+    }, () => { clearTimeout(late); $('#libNote').textContent = 'المكتبة مش متاحة دلوقتي.'; });
+  }).catch(() => {});
+  C.use('dictation').then((d) => {
+    if (!d) return;
+    dict = d; const mic = $('#mic'); mic.hidden = false;
+    let base = ''; let listening = false;
+    const put = (extra) => { const t = $('#req'); t.value = [base, extra].filter(Boolean).join(' '); t.dispatchEvent(new Event('input')); };
+    d.onPartial(({ text }) => put(text));
+    d.onFinal(({ text }) => { base = [base, text].filter(Boolean).join(' '); put(''); });
+    d.onState(({ state }) => { listening = state === 'listening'; mic.classList.toggle('on', listening); mic.setAttribute('aria-pressed', String(listening)); });
+    mic.addEventListener('click', () => {
+      if (listening) { d.stop().catch(() => {}); return; }
+      base = $('#req').value.trim();
+      d.start().catch((e) => { if (e && e.code === 'not_granted') mic.hidden = true; });
+    });
+  }).catch(() => {});
+}
+}
+</script>
+</body>
+</html>
