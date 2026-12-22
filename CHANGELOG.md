@@ -1,5 +1,12 @@
 # Changelog
 
+## Tool page 3.4.0 — 2026-12-22
+Page only: the app and web version stay at 3.3.0, because they just open the page.
+
+- Requests in Egyptian Arabic, typed or dictated, are read by meaning: misspellings, misheard words, fillers and self-corrections. The extra instructions are sent only when the text has Arabic in it.
+- If a key name or number looks misheard, the first question asks about it instead of guessing.
+- The mic asks for Egyptian Arabic first, then Arabic, then the browser's language.
+
 ## 3.3.0 — 2026-12-05
 - The tool now recommends the cheapest model and effort level (Low/Max) for each task, across Claude (Haiku, Sonnet, Opus, Fable), Gemini and ChatGPT, including browser tasks.
 - New guide on the home screen: when to use each tier and a suggested share of tasks.

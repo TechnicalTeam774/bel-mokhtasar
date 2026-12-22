@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>بالمختصر</title>
+<meta name="claude:search" content="Prompt writer in Egyptian Arabic. A person types or dictates a rough request and Claude turns it into a short, precise prompt, with a suggested model and effort level. It can also explain a confusing AI reply and draft the answer to it. Saves past prompts in a private library. Paper and teal look, one column. Prompt generator, prompt optimizer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -312,11 +313,19 @@ Rules for the prompt:
 - End with what the reply should look like (format, length), and tell the AI to start with the answer without preamble, and to ask one question first only if something essential is missing.
 - Write the prompt in clear Modern Standard Arabic when the request is in Arabic, in English when it is in English. Keep code, product names, file names and numbers as they are.`;
 
+// Sent only when the text has Arabic in it, so an English request costs nothing extra.
+const DIALECT = `
+- The request is in spoken Egyptian Arabic, typed fast or dictated. Read it by sound and meaning, not letter by letter: expect misspellings, misheard or joined words, no punctuation, and English terms in Arabic letters (سيتلمنت = settlement). Drop fillers (يعني، بقى، طب). When the person corrects themself (لا قصدي، استنى، ولا أقولك), only the last version counts. Keep every negation (مش، بلاش، ما...ش), and tell بس "only" from بس "but".`;
+const UNSURE = `
+- If a key name, number or word looks misheard and the context does not settle it, do not guess: put it in [ ] and make the first question ask about it, with the likeliest readings as answers.`;
+const dialect = (t) => (/[\u0600-\u06FF]/.test(t) ? DIALECT : '');
+
 function genInput(req, type) {
+  const arabic = dialect(req);
   const typeLine = type === 'auto'
     ? 'Pick the type that fits: writing, code, research, planning, media, automation, agent or general.'
     : `Type: ${type}.`;
-  return `${RULES}\n- ${typeLine}
+  return `${RULES}${arabic}${arabic && UNSURE}\n- ${typeLine}
 Then write up to 3 short questions about facts only the person knows that would most improve the prompt (audience, numbers, dates, tools, format), each with 2 to 4 short suggested answers, in simple Egyptian Arabic. Skip anything already in the request.
 ${PICK_RULES}
 Reply in exactly this format:
@@ -358,7 +367,7 @@ Reply with <prompt>the full updated prompt</prompt> only.
 <request>\n${p.lazy}\n</request>
 <current_prompt>\n${currentText(p)}\n</current_prompt>
 <answers>\n${answers.map((a) => `- ${a.q}: ${a.a}`).join('\n')}\n</answers>`;
-const changeInput = (p, change) => `${RULES}
+const changeInput = (p, change) => `${RULES}${dialect(change).replace('The request', 'The change')}
 Change the prompt below as the person asks. Keep it compact; keep its facts and placeholders unless the change says otherwise.
 Reply with <prompt>the full updated prompt</prompt> only.
 
@@ -698,14 +707,30 @@ else {
     if (!d) return;
     dict = d; const mic = $('#mic'); mic.hidden = false;
     let base = ''; let listening = false;
-    const put = (extra) => { const t = $('#req'); t.value = [base, extra].filter(Boolean).join(' '); t.dispatchEvent(new Event('input')); };
+    // Without a language the service follows the browser's, which is often English, and mishears Arabic.
+    const LANGS = ['ar-EG', 'ar', '']; let lang = 0;
+    const put = (extra) => { const t = $('#req'); t.value = [base, extra.trim()].filter(Boolean).join(' '); t.dispatchEvent(new Event('input')); };
+    const nextLang = () => {
+      lang += 1;
+      if (lang >= LANGS.length) { mic.hidden = true; toast('الإملاء مش متاح هنا. استخدم مايك الكيبورد.'); } else toast('دوس على المايك تاني');
+    };
     d.onPartial(({ text }) => put(text));
-    d.onFinal(({ text }) => { base = [base, text].filter(Boolean).join(' '); put(''); });
-    d.onState(({ state }) => { listening = state === 'listening'; mic.classList.toggle('on', listening); mic.setAttribute('aria-pressed', String(listening)); });
+    d.onFinal(({ text }) => { base = [base, text.trim()].filter(Boolean).join(' '); put(''); });
+    d.onState(({ state, reason }) => {
+      const was = listening; listening = state === 'listening';
+      mic.classList.toggle('on', listening); mic.setAttribute('aria-pressed', String(listening));
+      if (was && reason === 'unavailable') nextLang();
+    });
     mic.addEventListener('click', () => {
       if (listening) { d.stop().catch(() => {}); return; }
       base = $('#req').value.trim();
-      d.start().catch((e) => { if (e && e.code === 'not_granted') mic.hidden = true; });
+      // A retry needs a new tap: start() only works straight from the viewer's click.
+      d.start(LANGS[lang] ? { language: LANGS[lang] } : undefined).catch((e) => {
+        const code = e && e.code;
+        if (code === 'not_granted') mic.hidden = true;
+        else if (code === 'unavailable') nextLang();
+        else if (code !== 'stopped' && code !== 'dismissed') toast('المايك مشتغلش. جرّب تاني بعد شوية.');
+      });
     });
   }).catch(() => {});
 }
