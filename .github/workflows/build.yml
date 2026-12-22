@@ -1,4 +1,4 @@
-# بالمختصر: runs the unit and UI tests on every push and pull request.
+# Promtar: runs the unit and UI tests on every push and pull request.
 # On main, once the tests pass, it publishes the web version on GitHub Pages
 # and builds a signed Android APK for Releases under the version in version.json. Pushing the same version again
 # replaces the APK in that release; its versionCode still goes up, so the phone
@@ -123,7 +123,7 @@ jobs:
             *) echo "::error title=Bad version::version.json has '$V'"; exit 1 ;;
           esac
           echo "v=$V" >> "$GITHUB_OUTPUT"
-          echo "Building بالمختصر $V (versionCode ${GITHUB_RUN_NUMBER})"
+          echo "Building Promtar $V (versionCode ${GITHUB_RUN_NUMBER})"
 
       - uses: actions/setup-node@v6
         with:
@@ -190,12 +190,12 @@ jobs:
             echo "::warning title=Gradle retry::Build attempt $attempt failed, trying again in 90 seconds."
             sleep 90
           done
-          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/bel-mokhtasar-${{ steps.ver.outputs.v }}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/promtar-${{ steps.ver.outputs.v }}.apk"
 
       # The APK must verify and carry our key, or the phone would refuse to update over it.
       - name: Check the APK signature
         run: |
-          APK="bel-mokhtasar-${{ steps.ver.outputs.v }}.apk"
+          APK="promtar-${{ steps.ver.outputs.v }}.apk"
           APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
           OUT=$("$APKSIGNER" verify --verbose --print-certs "$APK" 2>&1) || { echo "$OUT"; echo "::error title=APK does not verify::apksigner rejected $APK"; exit 1; }
           echo "$OUT" | grep -iE "verifies|scheme|certificate (dn|sha-256)" || true
@@ -209,8 +209,8 @@ jobs:
       - name: Keep the APK as a build artifact
         uses: actions/upload-artifact@v6
         with:
-          name: bel-mokhtasar-${{ steps.ver.outputs.v }}-apk
-          path: bel-mokhtasar-${{ steps.ver.outputs.v }}.apk
+          name: promtar-${{ steps.ver.outputs.v }}-apk
+          path: promtar-${{ steps.ver.outputs.v }}.apk
           retention-days: 30
 
       - name: Write the release notes
@@ -233,10 +233,10 @@ jobs:
         run: |
           TAG="v$V"
           if gh release view "$TAG" > /dev/null 2>&1; then
-            gh release edit "$TAG" --title "بالمختصر $V" --notes-file RELEASE_NOTES.md --latest
+            gh release edit "$TAG" --title "Promtar $V" --notes-file RELEASE_NOTES.md --latest
           else
-            gh release create "$TAG" --title "بالمختصر $V" --notes-file RELEASE_NOTES.md --latest --target "$GITHUB_SHA"
+            gh release create "$TAG" --title "Promtar $V" --notes-file RELEASE_NOTES.md --latest --target "$GITHUB_SHA"
           fi
-          gh release upload "$TAG" "bel-mokhtasar-$V.apk" --clobber
-          echo "### بالمختصر $V" >> "$GITHUB_STEP_SUMMARY"
-          echo "https://github.com/${GITHUB_REPOSITORY}/releases/download/$TAG/bel-mokhtasar-$V.apk" >> "$GITHUB_STEP_SUMMARY"
+          gh release upload "$TAG" "promtar-$V.apk" --clobber
+          echo "### Promtar $V" >> "$GITHUB_STEP_SUMMARY"
+          echo "https://github.com/${GITHUB_REPOSITORY}/releases/download/$TAG/promtar-$V.apk" >> "$GITHUB_STEP_SUMMARY"

@@ -9,8 +9,8 @@ const TOOL = 'https://claude.ai/artifact/CqusVeVU3CEVRzSfKLqykj';
 test('the launcher explains itself and links the tool', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
-  await expect(page.locator('h1')).toHaveText('بالمختصر');
-  await expect(page.locator('#open')).toHaveText('افتح بالمختصر');
+  await expect(page.locator('h1')).toHaveText('Promtar');
+  await expect(page.locator('#open')).toHaveText('افتح Promtar');
   await expect(page.locator('#link')).toHaveAttribute('href', TOOL);
   await expect(page.locator('#version')).toHaveText(`v${version}`);
 });
@@ -45,7 +45,7 @@ test('the web version has a manifest and a service worker for this version', asy
   await page.goto('/');
   await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', 'manifest.webmanifest');
   const m = await (await request.get('/manifest.webmanifest')).json();
-  expect(m.name).toBe('بالمختصر');
+  expect(m.name).toBe('Promtar');
   expect((await request.get(`/${m.icons[0].src}`)).ok()).toBeTruthy();
   expect(await (await request.get('/sw.js')).text()).toContain(JSON.stringify(version));
 });

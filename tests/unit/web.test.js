@@ -10,7 +10,7 @@ function pngSize(file) {
 
 test('the web manifest is valid and its icons exist at the stated sizes', () => {
   const m = JSON.parse(fs.readFileSync('web/manifest.webmanifest', 'utf8'));
-  assert.equal(m.name, 'بالمختصر');
+  assert.equal(m.name, 'Promtar');
   assert.equal(m.start_url, './');
   assert.equal(m.scope, './');
   assert.equal(m.display, 'standalone');

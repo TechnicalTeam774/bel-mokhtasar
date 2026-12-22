@@ -8,7 +8,7 @@ import path from 'node:path';
 
 const APP = 'android/app';
 const RES = `${APP}/src/main/res`;
-const NAME = 'بالمختصر';
+const NAME = 'Promtar';
 
 if (!fs.existsSync(APP)) {
   console.error('android/ not found: run `npx cap add android` first');
@@ -43,7 +43,7 @@ for (const dir of fs.readdirSync(RES)) {
   if (dir.startsWith('drawable') && fs.existsSync(f)) fs.unlinkSync(f);
 }
 
-// 2) Icons, colours and splash for بالمختصر.
+// 2) Icons, colours and splash for Promtar.
 copyDir('android-res', RES);
 for (const dir of fs.readdirSync(RES)) {
   const f = path.join(RES, dir, 'ic_launcher_foreground.png');
@@ -115,7 +115,7 @@ if (Number(minSdk[1]) < MIN_SDK) {
 }
 
 // 8) The in-app browser library declares camera, location and microphone for
-//    pages shown in its embedded WebView. بالمختصر opens a browser tab instead,
+//    pages shown in its embedded WebView. Promtar opens a browser tab instead,
 //    which asks for its own permissions, so all of them are removed at the
 //    manifest merge and the app keeps internet access only.
 const UNUSED = ['CAMERA', 'ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION', 'RECORD_AUDIO', 'MODIFY_AUDIO_SETTINGS'];
