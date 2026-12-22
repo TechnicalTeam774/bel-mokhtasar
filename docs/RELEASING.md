@@ -23,7 +23,7 @@ The workflow then:
 2. publishes `www/` on GitHub Pages (Settings → Pages → Source must be **GitHub Actions**),
 3. builds `www/`, generates the Android project and patches it,
 4. builds and signs `app-release.apk`, and checks it is signed with the `belmokhtasar` key,
-5. publishes `bel-mokhtasar-<version>.apk` in the release `v<version>`, marked as latest.
+5. publishes `promtar-<version>.apk` in the release `v<version>`, marked as latest.
 
 `versionCode` is the workflow run number, so every build installs over the previous one even when `version.json` did not change. Pushing again without changing the version replaces the APK in the same release.
 

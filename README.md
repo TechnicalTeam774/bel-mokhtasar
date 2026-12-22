@@ -1,8 +1,8 @@
-# بالمختصر
+# Promtar
 
 بتكتب طلبك زي ما بتتكلم، وClaude يحوّله لبرومبت قصير ودقيق تبعته في الشات، فتوصل للنتيجة من أول مرة برسايل وتوكنز أقل.
 
-<p align="center"><img src="docs/icon-preview.png" width="120" alt="أيقونة بالمختصر"></p>
+<p align="center"><img src="docs/icon-preview.png" width="120" alt="أيقونة Promtar"></p>
 
 ## بيشتغل إزاي
 
@@ -14,7 +14,7 @@
 ## التثبيت
 
 1. افتح صفحة [آخر إصدار](https://github.com/TechnicalTeam774/bel-mokhtasar/releases/latest) من الموبايل.
-2. نزّل ملف `bel-mokhtasar-X.Y.Z.apk` من **Assets**.
+2. نزّل ملف `promtar-X.Y.Z.apk` من **Assets**.
 3. افتحه، واسمح بتثبيت التطبيقات من المصدر ده لو الموبايل طلب.
 
 التحديثات بتتثبت فوق القديم.
@@ -39,4 +39,4 @@ npm run test:ui
 
 ## English
 
-**Bel Mokhtasar** ("in short") turns a rough request into a short, precise prompt for Claude. The tool is a page inside Claude (private to its owner); this repository holds the Android app and the web page that open it. On Android the page opens in a browser tab inside the app (a Custom Tab), with the browser's Claude sign-in. Built with Capacitor 8 and published by GitHub Actions. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/TESTING.md](docs/TESTING.md) and [docs/RELEASING.md](docs/RELEASING.md).
+**Promtar** (formerly «بالمختصر», Bel Mokhtasar) turns a rough request into a short, precise prompt for Claude. The tool is a page inside Claude (private to its owner); this repository holds the Android app and the web page that open it. On Android the page opens in a browser tab inside the app (a Custom Tab), with the browser's Claude sign-in. Built with Capacitor 8 and published by GitHub Actions. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/TESTING.md](docs/TESTING.md) and [docs/RELEASING.md](docs/RELEASING.md).

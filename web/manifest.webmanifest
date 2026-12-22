@@ -1,7 +1,7 @@
 {
-  "name": "بالمختصر",
-  "short_name": "بالمختصر",
-  "description": "يفتح «بالمختصر» جوه Claude: اكتب طلبك وClaude يحوّله لبرومبت قصير ودقيق",
+  "name": "Promtar",
+  "short_name": "Promtar",
+  "description": "يفتح «Promtar» جوه Claude: اكتب طلبك وClaude يحوّله لبرومبت قصير ودقيق",
   "lang": "ar",
   "dir": "rtl",
   "id": "./",

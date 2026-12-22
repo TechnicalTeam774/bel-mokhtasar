@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.5.0 — 2026-12-22
+- New name: Promtar (was «بالمختصر»), on the tool page, the Android app, the web version and the APK file. The app ID, signing key, repository and links stay the same, so it installs over the old app.
+- Model and effort are now recommended separately: Haiku, Sonnet, Opus or Fable, each with Low, Medium, High, Extra high or Max. Before, the instructions tied each model to one effort level, and the page turned every answer except Max into Low.
+- The page asks Claude's default model tier instead of `quick`, the weakest one. It understands more, takes longer and uses more of the Claude allowance.
+- The Egyptian Arabic instructions now cover indirect asks, complaints, rhetorical questions and several asks in one message. The result starts with one line saying what was understood.
+- The home-screen guide explains model and effort as two separate choices.
+
 ## Tool page 3.4.0 — 2026-12-22
 Page only: the app and web version stay at 3.3.0, because they just open the page.
 

@@ -1,4 +1,4 @@
-// The app opens «بالمختصر» (a page inside Claude) in a browser tab that runs inside
+// The app opens «Promtar» (a page inside Claude) in a browser tab that runs inside
 // the app: it stays the same app on the recents screen, and closing the tab comes
 // back to this screen. The tab is the phone's default browser engine (usually
 // Chrome) with that browser's Claude sign-in, so Google sign-in works there.
